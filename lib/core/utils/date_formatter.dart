@@ -30,6 +30,11 @@ abstract final class DateFormatter {
       '${_stampFormat.format(_wallClock(utc, offsetMinutes))} '
       '(${offsetLabel(offsetMinutes)})';
 
+  /// `2026-10-24 14:32 UTC` — signing time, which is stored without a device
+  /// offset, so the report labels it explicitly as UTC.
+  static String utcStamp(DateTime utc) =>
+      '${_stampFormat.format(utc.toUtc())} UTC';
+
   /// `2026-10-24 14:32`
   static String dateTime(DateTime utc, int offsetMinutes) =>
       _stampFormat.format(_wallClock(utc, offsetMinutes));

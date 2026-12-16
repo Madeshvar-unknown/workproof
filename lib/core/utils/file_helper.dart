@@ -8,7 +8,8 @@ enum ProjectFolder {
   originals('originals'),
   stamped('stamped'),
   thumbs('thumbs'),
-  signature('signature');
+  signature('signature'),
+  reports('reports');
 
   const ProjectFolder(this.folderName);
 
@@ -34,6 +35,12 @@ abstract final class FileHelper {
   static Future<String> signatureFile(String projectId, int revision) async {
     final directory = await projectFolder(projectId, ProjectFolder.signature);
     return p.join(directory.path, 'sig_rev_$revision.png');
+  }
+
+  /// `jobs/<projectId>/reports/<fileName>`, the generated PDF the user shares.
+  static Future<String> reportFile(String projectId, String fileName) async {
+    final directory = await projectFolder(projectId, ProjectFolder.reports);
+    return p.join(directory.path, fileName);
   }
 
   static Future<Directory> jobsDirectory() async =>

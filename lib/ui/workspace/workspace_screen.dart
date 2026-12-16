@@ -3,17 +3,21 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_limits.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../core/utils/file_helper.dart';
+import '../../data/models/business_profile_model.dart';
 import '../../data/models/photo_model.dart';
 import '../../data/models/project_model.dart';
 import '../../providers/photo_providers.dart';
 import '../../providers/project_providers.dart';
+import '../../providers/settings_providers.dart';
 import '../../services/location_service.dart';
+import '../../services/pdf_report_service.dart';
 import '../../services/photo_stamp_service.dart';
 import '../signature/signature_dialog.dart';
 import 'photo_detail_sheet.dart';
@@ -45,6 +49,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
   ProjectModel? _cachedProject;
 
   bool _saving = false;
+  bool _exporting = false;
   bool _locationRationaleShown = false;
 
   PhotoStage get _stage => PhotoStage.values[_tabs.index];
@@ -91,6 +96,11 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
               icon: const Icon(Icons.draw_outlined),
               onPressed: _openSignature,
             ),
+          IconButton(
+            tooltip: 'Export PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: project == null || _exporting || _saving ? null : _export,
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -106,7 +116,8 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                 project.revisionNumber > 1 &&
                 !project.isSigned)
               _RevisionNotice(revision: project.revisionNumber),
-            if (_saving) const _SavingBar(),
+            if (_saving) const _ProgressBar(label: 'Stamping photo…'),
+            if (_exporting) const _ProgressBar(label: 'Building PDF report…'),
             Expanded(
               child: photosAsync.when(
                 data: (_) => TabBarView(
@@ -192,6 +203,140 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
     );
     if (!mounted || signed != true) return;
     _snack('Client acknowledgment saved. ${project.reportNumber} is complete.');
+  }
+
+  /// Renders the PDF on device, writes it under the job, then hands the file to
+  /// the native share sheet. The file stays on disk, so a share that the user
+  /// cancels can be repeated from the same report.
+  Future<void> _export() async {
+    final project = _cachedProject;
+    if (project == null || _exporting || _saving) return;
+
+    final photos = ref.read(photoListProvider(widget.projectId)).value;
+    if (photos == null) {
+      _snack('Photos are still loading. Try again in a moment.');
+      return;
+    }
+    if (photos.isEmpty) {
+      _snack('Add at least one photo before exporting a report.');
+      return;
+    }
+
+    final mode = await _chooseReportMode(project, photos);
+    if (!mounted || mode == null) return;
+
+    final business =
+        ref.read(businessProfileProvider).value ??
+        BusinessProfileModel.empty;
+
+    setState(() => _exporting = true);
+    try {
+      final file = await const PdfReportService().export(
+        PdfReportData(
+          project: project,
+          photos: photos,
+          business: business,
+          mode: mode,
+          showExactGps: business.includeGpsOnPdf,
+        ),
+      );
+      if (!mounted) return;
+
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/pdf')],
+          title: '${project.reportNumber} · ${project.name}',
+          subject: '${project.reportNumber} · ${project.name}',
+          text: '${mode.label} for ${project.reportNumber} (${project.clientName}).',
+        ),
+      );
+      if (!mounted) return;
+      if (result.status == ShareResultStatus.unavailable) {
+        _snack('No app on this device can receive the PDF.');
+      }
+    } catch (error) {
+      debugPrint('PDF export failed: $error');
+      if (!mounted) return;
+      _snack('Could not build the PDF report. Try again.');
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<ReportMode?> _chooseReportMode(
+    ProjectModel project,
+    List<PhotoModel> photos,
+  ) {
+    final starred = quickReportPhotos(photos).length;
+    final gpsNote = ref.read(businessProfileProvider).value?.includeGpsOnPdf ??
+        true;
+
+    return showModalBottomSheet<ReportMode>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Export report', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      project.reportLabel,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(ReportMode.quick.label),
+                subtitle: Text(
+                  '1 page · $starred of ${AppLimits.quickReportMaxPhotos} '
+                  'highlight photos',
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(ReportMode.quick),
+              ),
+              ListTile(
+                leading: const Icon(Icons.collections_outlined),
+                title: Text(ReportMode.full.label),
+                subtitle: Text(
+                  '${photos.length} photos · Before, During and After',
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(ReportMode.full),
+              ),
+              const Divider(height: 24),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Text(
+                  [
+                    if (!project.isSigned)
+                      'This job is not signed yet: the report prints blank '
+                          'signature lines.',
+                    if (starred == 0)
+                      'No photos are starred, so the Quick Summary will have '
+                          'no highlight photos.',
+                    gpsNote
+                        ? 'Exact GPS coordinates are included.'
+                        : 'Exact coordinates are hidden per your Business '
+                              'Profile.',
+                  ].join(' '),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _openPhoto(PhotoModel photo) async {
@@ -354,20 +499,22 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
   }
 }
 
-class _SavingBar extends StatelessWidget {
-  const _SavingBar();
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar({required this.label});
+
+  final String label;
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LinearProgressIndicator(minHeight: 3),
-        SizedBox(height: 6),
+        const LinearProgressIndicator(minHeight: 3),
+        const SizedBox(height: 6),
         Text(
-          'Stamping photo…',
-          style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          label,
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
         ),
       ],
     ),

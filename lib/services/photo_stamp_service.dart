@@ -5,9 +5,9 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
-import '../core/constants/app_limits.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/utils/file_helper.dart';
+import '../core/utils/location_text.dart';
 import '../core/utils/stamp_text.dart';
 import '../data/models/photo_model.dart';
 
@@ -294,15 +294,5 @@ String _locationLine(StampRequest request) {
         : 'GPS: Unavailable - Indoor/Offline';
   }
 
-  final lat =
-      '${latitude.abs().toStringAsFixed(AppLimits.coordinateDecimals)} '
-      '${latitude < 0 ? 'S' : 'N'}';
-  final lng =
-      '${longitude.abs().toStringAsFixed(AppLimits.coordinateDecimals)} '
-      '${longitude < 0 ? 'W' : 'E'}';
-
-  final accuracy = request.accuracyM;
-  final tolerance = accuracy == null ? '' : ' (+/- ${accuracy.round()}m)';
-
-  return 'GPS: $lat, $lng$tolerance';
+  return 'GPS: ${LocationText.coordinates(latitude, longitude, accuracyM: request.accuracyM)}';
 }
