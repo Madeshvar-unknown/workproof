@@ -1,6 +1,6 @@
 # Summary.md — WorkProof Build Status
 
-**State:** toolchain ready, project scaffolded, **Phase 1 complete.**
+**State:** toolchain ready, project scaffolded, **Phase 1 complete, Phase 2 complete.**
 **Repository:** `github.com/Madeshvar-unknown/workproof` (private, `main`)
 **Last verified:** 2026-12-16.
 
@@ -64,11 +64,24 @@ Created with `flutter create --org com.workproof.app --platforms android workpro
 
 Behaviour wired: `WP-0001…` report numbers from a durable counter (never reused after a delete), Active/Signed tabs with search, “X of 3 Free Jobs Used” meter, create/edit/delete with confirmation, project delete removes `jobs/<id>/`, photo delete removes original/stamped/thumb, and any edit to a signed job deletes the signature PNG, clears the signer fields, bumps `revision_number` and reverts to `active` (SnackBar: “Report modified (Rev #N)…”).
 
+### Phase 2 deliverables (done)
+
+| Area | Files |
+| :--- | :--- |
+| Services | `services/location_service.dart` (`LocationFix` + `LocationService.resolve()`; 5s GPS, 3s geocode, every failure returns a fix and never throws), `services/photo_stamp_service.dart` (`StampRequest`/`StampedPhoto`, `prepare()` resolves plugin-bound folders, `process()` → `Isolate.run`) |
+| Core | `core/utils/stamp_text.dart` (ASCII folding + banner-width fitting that mirrors `drawString`), `date_formatter.dart` gains `clockTime()` / `currentOffsetMinutes()` |
+| State | `providers/photo_providers.dart` (`photoListProvider` per job, `addPhoto`/`setStarred`/`updateNote`/`deletePhoto`, `groupedPhotosProvider`), `projectByIdProvider` |
+| UI | `ui/workspace/workspace_screen.dart`, `ui/workspace/photo_grid_item.dart`, `ui/workspace/photo_detail_sheet.dart`; dashboard now opens the workspace on card tap and keeps Edit in the card menu |
+
+Flagship behaviour: BEFORE/DURING/AFTER tabs over a 300px thumbnail grid (tap to star/unstar for the Quick Report, tap card for the viewer with stamped/original toggle, note editing and delete); capture = picker (1600px, q88) → bounded location → isolate stamping (`bakeOrientation`, 11% banner, q82 stamped, 300px thumb) → row insert, with the three files cleaned up if any step fails. The banner prints `2026-10-24 14:32 (UTC-05:00) | Job: Unit 4B Leak Repair`, `Address: … (Geocoded|Project Address)` and `GPS: 34.0522 N, 118.2437 W (+/- 8m)` / `GPS: Unavailable - Indoor/Offline` / `GPS: Unavailable - Permission Denied`. Auto-starring of the first two Before and two After photos stays in `PhotoRepository.insert`.
+
 ### Verification
 
 ```
-flutter analyze  -> No issues found!  (19.6s)
-flutter test     -> All tests passed! (8 tests: formatters, model round-trips, dashboard smoke)
+flutter analyze  -> No issues found!  (7.5s)
+flutter test     -> All tests passed! (24 tests: formatters, model round-trips,
+                    ASCII sanitiser + banner fitting, stamp pipeline/banner pixels,
+                    dashboard smoke)
 ```
 
 **Debug APK:** built successfully in CI. `.github/workflows/build-apk.yml` runs `flutter pub get` → `flutter build apk --debug` on `ubuntu-latest` and uploads `workproof-debug-apk` (84.3 MB) as a workflow artifact. The workflow runs on every push to `main` and on `workflow_dispatch`. Each run also attaches the same APK to the rolling prerelease tag `latest-build` (`github.com/Madeshvar-unknown/workproof/releases/tag/latest-build`), which opens as a direct download on a phone without a GitHub session.
@@ -97,4 +110,4 @@ flutter test     -> All tests passed! (8 tests: formatters, model round-trips, d
 
 ## 6. Next
 
-Run the Phase 2 prompt from `PHASES.md`: install `image_picker geolocator geocoding image`, then build `location_service.dart` (5s GPS / 3s geocode timeouts, never blocking a save), `photo_stamp_service.dart` (`Isolate.run` stamping, 11% banner, ASCII-sanitised text, 300px thumbs) and the workspace UI. `FileHelper.projectFolder()` already owns the `originals/stamped/thumbs/signature` layout, and `PhotoRepository` already enforces the 4-photo Quick Report budget and signature invalidation on photo add/delete/note edit.
+Run the Phase 3 prompt from `PHASES.md`: `flutter pub add signature`, then the Business Profile (name, phone, email, licence, "Include Exact GPS on PDF", logo → `branding/business_logo.png`), `signature_dialog.dart` (printed name, role, acknowledgment text, finger pad → `jobs/<id>/signature/sig_rev_<N>.png`, status `completed` + `signed_at_utc`) and the revision-banner check inside the workspace. Phase 2 already returns the revoked revision from every photo mutation and shows “Report modified (Rev #N)…” in the workspace, so Phase 3 only has to add the signing side.

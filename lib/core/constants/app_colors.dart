@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/photo_model.dart';
+
 /// Industrial, high-contrast dark palette.
 ///
 /// Every color the app paints is defined here so the theme, the PDF preview and
@@ -35,4 +37,11 @@ abstract final class AppColors {
   static const Color stageBefore = Color(0xFFF59E0B);
   static const Color stageDuring = Color(0xFF38BDF8);
   static const Color stageAfter = Color(0xFF34D399);
+
+  /// Badge color for a photo's Before/During/After stage.
+  static Color forStage(PhotoStage stage) => switch (stage) {
+    PhotoStage.before => stageBefore,
+    PhotoStage.during => stageDuring,
+    PhotoStage.after => stageAfter,
+  };
 }

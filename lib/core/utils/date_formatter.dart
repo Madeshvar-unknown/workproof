@@ -10,6 +10,7 @@ abstract final class DateFormatter {
   static final DateFormat _stampFormat = DateFormat('yyyy-MM-dd HH:mm');
   static final DateFormat _dateFormat = DateFormat('MMM d, y');
   static final DateFormat _timeFormat = DateFormat('h:mm a');
+  static final DateFormat _clockFormat = DateFormat('HH:mm');
   static final DateFormat _fileFormat = DateFormat('yyyy-MM-dd');
 
   /// Device offset from UTC right now, in minutes (east of UTC is positive).
@@ -32,6 +33,10 @@ abstract final class DateFormatter {
   /// `2026-10-24 14:32`
   static String dateTime(DateTime utc, int offsetMinutes) =>
       _stampFormat.format(_wallClock(utc, offsetMinutes));
+
+  /// `14:32` — caption under a photo thumbnail, where a full date would not fit.
+  static String clockTime(DateTime utc, int offsetMinutes) =>
+      _clockFormat.format(_wallClock(utc, offsetMinutes));
 
   /// `Oct 24, 2026 · 2:32 PM`
   static String friendlyDateTime(DateTime utc, int offsetMinutes) {

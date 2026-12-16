@@ -1,0 +1,429 @@
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_limits.dart';
+import '../../core/utils/date_formatter.dart';
+import '../../core/utils/file_helper.dart';
+import '../../data/models/photo_model.dart';
+import '../../data/models/project_model.dart';
+import '../../providers/photo_providers.dart';
+import '../../providers/project_providers.dart';
+import '../../services/location_service.dart';
+import '../../services/photo_stamp_service.dart';
+import 'photo_detail_sheet.dart';
+import 'photo_grid_item.dart';
+
+/// Screen 2: the Before / During / After photo workspace for one job.
+///
+/// Capture never waits for the network or for location: the picker returns a
+/// file, location resolution is bounded, and the stamping runs in an isolate.
+class WorkspaceScreen extends ConsumerStatefulWidget {
+  const WorkspaceScreen({super.key, required this.projectId});
+
+  final String projectId;
+
+  @override
+  ConsumerState<WorkspaceScreen> createState() => _WorkspaceScreenState();
+}
+
+class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(
+    length: PhotoStage.values.length,
+    vsync: this,
+  );
+  final ImagePicker _picker = ImagePicker();
+
+  /// Last known job, kept while the project list reloads after a photo edit so
+  /// the app bar does not fall back to a "job not found" state.
+  ProjectModel? _cachedProject;
+
+  bool _saving = false;
+  bool _locationRationaleShown = false;
+
+  PhotoStage get _stage => PhotoStage.values[_tabs.index];
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final current = ref.watch(projectByIdProvider(widget.projectId));
+    if (current != null) _cachedProject = current;
+    final project = current ?? _cachedProject;
+
+    final photosAsync = ref.watch(photoListProvider(widget.projectId));
+    final grouped = ref.watch(groupedPhotosProvider(widget.projectId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              project?.name ?? 'Job',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (project != null)
+              Text(project.reportLabel, style: theme.textTheme.labelSmall),
+          ],
+        ),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: [for (final stage in PhotoStage.values) Tab(text: stage.label)],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _saving ? null : _capture,
+        icon: const Icon(Icons.photo_camera_outlined),
+        label: Text(_saving ? 'Saving…' : 'Add photo'),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (project != null && project.revisionNumber > 1)
+              _RevisionNotice(revision: project.revisionNumber),
+            if (_saving) const _SavingBar(),
+            Expanded(
+              child: photosAsync.when(
+                data: (_) => TabBarView(
+                  controller: _tabs,
+                  children: [
+                    for (final stage in PhotoStage.values)
+                      _stageGrid(stage, grouped[stage] ?? const []),
+                  ],
+                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => _EmptyStage(
+                  title: 'Photos could not be loaded',
+                  message: '$error',
+                  actionLabel: 'Try again',
+                  onAction: () => ref
+                      .read(photoListProvider(widget.projectId).notifier)
+                      .reload(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stageGrid(PhotoStage stage, List<PhotoModel> photos) {
+    if (photos.isEmpty) {
+      return _EmptyStage(
+        title: 'No ${stage.label} photos yet',
+        message:
+            'Document this stage while you are on site. Tap Add photo to '
+            'capture. Location is optional and never blocks a save.',
+        actionLabel: _saving ? null : 'Add photo',
+        onAction: _saving ? null : _capture,
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () =>
+          ref.read(photoListProvider(widget.projectId).notifier).reload(),
+      child: GridView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 112),
+        physics: const AlwaysScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.78,
+        ),
+        itemCount: photos.length,
+        itemBuilder: (context, index) {
+          final photo = photos[index];
+          return PhotoGridItem(
+            photo: photo,
+            onOpen: () => _openPhoto(photo),
+            onToggleStar: (starred) => _setStarred(photo, starred),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openPhoto(PhotoModel photo) async {
+    final result = await PhotoDetailSheet.show(
+      context,
+      projectId: widget.projectId,
+      photo: photo,
+    );
+    if (!mounted || result == null) return;
+
+    final revision = result.revokedRevision;
+    _snack(revision == null ? result.message : _revokedMessage(revision));
+  }
+
+  Future<void> _setStarred(PhotoModel photo, bool starred) async {
+    try {
+      final changed = await ref
+          .read(photoListProvider(widget.projectId).notifier)
+          .setStarred(photo.id, starred);
+      if (!mounted) return;
+      if (!changed) {
+        _snack(
+          'Quick Report is full (${AppLimits.quickReportMaxPhotos} photos). '
+          'Unstar another photo first.',
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _snack('Could not update the Quick Report selection: $error');
+    }
+  }
+
+  /// Camera → bounded location lookup → isolate stamping → database row.
+  ///
+  /// Any failure after the capture is cleaned up: the three files are deleted
+  /// and no row is written, so the grid never shows a broken thumbnail.
+  Future<void> _capture() async {
+    final project = _cachedProject;
+    if (project == null || _saving) return;
+
+    // The stage the user was looking at when they tapped Add photo; the picker
+    // can outlive a tab change.
+    final stage = _stage;
+
+    if (!_locationRationaleShown &&
+        !await LocationService.hasForegroundPermission()) {
+      if (!mounted) return;
+      _locationRationaleShown = true;
+      await _showLocationRationale();
+      if (!mounted) return;
+    }
+
+    XFile? capture;
+    try {
+      capture = await _picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 88,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _snack('Camera is not available on this device: $error');
+      return;
+    }
+    if (capture == null) return;
+
+    setState(() => _saving = true);
+
+    final photoId = const Uuid().v4();
+    var createdPaths = const <String>[];
+
+    try {
+      final bytes = await capture.readAsBytes();
+      final fix = await LocationService().resolve(
+        projectAddress: project.address,
+      );
+      final request = await PhotoStampService.prepare(
+        photoId: photoId,
+        projectId: widget.projectId,
+        projectName: project.name,
+        stage: stage,
+        jobAddress: project.address,
+        imageBytes: bytes,
+        capturedAtUtc: DateTime.now().toUtc(),
+        timezoneOffsetMinutes: DateFormatter.currentOffsetMinutes(),
+        address: fix.address,
+        addressSource: fix.addressSource,
+        locationStatus: fix.status,
+        latitude: fix.latitude,
+        longitude: fix.longitude,
+        accuracyM: fix.accuracyM,
+      );
+      createdPaths = [
+        request.originalPath,
+        request.stampedPath,
+        request.thumbPath,
+      ];
+
+      final output = await const PhotoStampService().process(request);
+      final revoked = await ref
+          .read(photoListProvider(widget.projectId).notifier)
+          .addPhoto(output, request);
+
+      if (!mounted) return;
+      _snack(
+        revoked == null
+            ? '${stage.label} photo saved.'
+            : _revokedMessage(revoked),
+      );
+    } catch (error) {
+      debugPrint('Photo capture failed: $error');
+      for (final path in createdPaths) {
+        try {
+          await FileHelper.deleteFileIfExists(path);
+        } catch (_) {
+          // Best effort: a leftover file is invisible to the grid.
+        }
+      }
+      if (!mounted) return;
+      _snack('Could not save the photo. Try again.');
+    } finally {
+      try {
+        await File(capture.path).delete();
+      } catch (_) {
+        // The picker's cache copy is not needed once we have stored ours.
+      }
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Explain why the app asks for location before the system dialog appears.
+  /// The photo is saved either way.
+  Future<void> _showLocationRationale() => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Add device location to photos?'),
+      content: const Text(
+        'WorkProof asks for foreground location so each photo can print the '
+        'device-reported address and coordinates. Location is optional: if you '
+        'decline, photos still save and use the job address you entered.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Continue'),
+        ),
+      ],
+    ),
+  );
+
+  String _revokedMessage(int revision) =>
+      'Report modified (Rev #$revision). Client acknowledgment was cleared '
+      'and must be re-signed.';
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _SavingBar extends StatelessWidget {
+  const _SavingBar();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LinearProgressIndicator(minHeight: 3),
+        SizedBox(height: 6),
+        Text(
+          'Stamping photo…',
+          style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        ),
+      ],
+    ),
+  );
+}
+
+class _RevisionNotice extends StatelessWidget {
+  const _RevisionNotice({required this.revision});
+
+  final int revision;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+    decoration: BoxDecoration(
+      color: AppColors.accent.withValues(alpha: 0.12),
+      border: Border.all(color: AppColors.accent.withValues(alpha: 0.45)),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.history, size: 16, color: AppColors.accent),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Revision $revision · the client acknowledgment must be re-signed '
+            'after these edits.',
+            style: const TextStyle(fontSize: 11.5, color: AppColors.accent),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _EmptyStage extends StatelessWidget {
+  const _EmptyStage({
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(32, 24, 32, 96),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 56,
+              width: 56,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.outline),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.photo_camera_outlined,
+                size: 26,
+                color: AppColors.accent,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 20),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

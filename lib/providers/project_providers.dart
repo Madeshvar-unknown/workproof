@@ -15,6 +15,18 @@ final projectListProvider =
       ProjectListNotifier.new,
     );
 
+/// One job from the loaded list, or null while the list is loading or when the
+/// job was deleted on another screen.
+final projectByIdProvider = Provider.family<ProjectModel?, String>((
+  ref,
+  projectId,
+) {
+  for (final project in ref.watch(projectListProvider).value ?? const []) {
+    if (project.id == projectId) return project;
+  }
+  return null;
+});
+
 class ProjectListNotifier extends AsyncNotifier<List<ProjectModel>> {
   ProjectRepository get _repository => ref.read(projectRepositoryProvider);
 

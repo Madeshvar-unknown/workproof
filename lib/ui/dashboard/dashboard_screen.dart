@@ -6,6 +6,7 @@ import '../../core/constants/app_limits.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../data/models/project_model.dart';
 import '../../providers/project_providers.dart';
+import '../workspace/workspace_screen.dart';
 import 'new_project_dialog.dart';
 
 /// Dashboard list filter.
@@ -147,7 +148,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           final project = visible[index];
           return _ProjectCard(
             project: project,
-            onOpen: () => _openEditor(project: project),
+            onOpen: () => _openWorkspace(project),
             onEdit: () => _openEditor(project: project),
             onDelete: () => _confirmDelete(project),
           );
@@ -188,6 +189,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       project.workOrder ?? '',
       project.notes ?? '',
     ].any((field) => field.toLowerCase().contains(query));
+  }
+
+  Future<void> _openWorkspace(ProjectModel project) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WorkspaceScreen(projectId: project.id),
+      ),
+    );
   }
 
   Future<void> _openEditor({ProjectModel? project}) async {
