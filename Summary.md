@@ -1,0 +1,97 @@
+# Summary.md — WorkProof Build Status
+
+**State:** toolchain ready, project scaffolded, **Phase 1 complete.**
+**Last verified:** 2026-12-16.
+
+---
+
+## 1. Toolchain
+
+| Component | Version | Path |
+| :--- | :--- | :--- |
+| Flutter SDK | 3.50.3 stable (Dart 3.14.3, DevTools 2.61.0) | `D:\src\flutter` |
+| Java (Gradle/JDK) | Microsoft OpenJDK 17.0.21.1 LTS | `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot` |
+| Android SDK | platform `android-36`, build-tools `36.0.0` | `D:\Android` |
+| Android cmdline-tools | latest (`sdkmanager`) | `D:\Android\cmdline-tools\latest\bin` |
+| Android platform-tools | adb 1.0.41 (37.0.3) | `D:\Android\platform-tools` |
+
+Installed without Android Studio. All SDK licenses accepted.
+
+**User environment variables**
+
+- `JAVA_HOME` = `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`
+- `ANDROID_HOME` = `ANDROID_SDK_ROOT` = `D:\Android`
+- `Path` += `D:\src\flutter\bin`, `D:\Android\cmdline-tools\latest\bin`, `D:\Android\platform-tools`
+
+## 2. Verification evidence
+
+```
+[✓] Flutter (Channel stable, 3.50.3, on Microsoft Windows [Version 10.0.26300.10251])
+[✓] Windows Version (Windows 11 or higher, 26H2, 2009)
+[✓] Android toolchain - develop for Android devices (Android SDK version 36.0.0)
+[✓] Chrome - develop for the web
+[✓] Visual Studio - develop Windows apps (Visual Studio Build Tools 2022 17.14.45)
+[✓] Connected device (3 available)
+[✓] Network resources
+• No issues found!
+```
+
+`flutter config --android-sdk D:\Android` applied. `flutter analyze` on the scaffolded project: **No issues found!**
+
+## 3. Project
+
+Created with `flutter create --org com.workproof.app --platforms android workproof`.
+
+| Field | Value |
+| :--- | :--- |
+| Package name | `workproof` |
+| Android namespace / applicationId | `com.workproof.app.workproof` |
+| JVM / Kotlin target | 17 |
+| Platforms | Android only |
+| Version | `1.0.0+1` |
+| Entry point | `lib/main.dart` (ProviderScope + theme; no data logic) |
+
+### Phase 1 deliverables (done)
+
+| Area | Files |
+| :--- | :--- |
+| Core | `core/constants/app_colors.dart` (slate `#0F172A`, surface `#1E293B`, amber `#F59E0B`), `app_limits.dart`, `core/theme/app_theme.dart` (Material 3, industrial), `core/utils/date_formatter.dart`, `core/utils/file_helper.dart` |
+| Data | `data/db/app_database.dart` (v1 schema, `PRAGMA foreign_keys = ON`), `data/models/{project,photo,business_profile}_model.dart`, `data/repositories/{project,photo,settings}_repository.dart` |
+| State | `providers/project_providers.dart` (`AsyncNotifier` job list, reloaded after each mutation) |
+| UI | `ui/dashboard/dashboard_screen.dart`, `ui/dashboard/new_project_dialog.dart` |
+| Android | Manifest: only `INTERNET`, `ACCESS_FINE/COARSE_LOCATION`, `BILLING`; `allowBackup="false"`, `fullBackupContent="false"`, label `WorkProof` |
+
+Behaviour wired: `WP-0001…` report numbers from a durable counter (never reused after a delete), Active/Signed tabs with search, “X of 3 Free Jobs Used” meter, create/edit/delete with confirmation, project delete removes `jobs/<id>/`, photo delete removes original/stamped/thumb, and any edit to a signed job deletes the signature PNG, clears the signer fields, bumps `revision_number` and reverts to `active` (SnackBar: “Report modified (Rev #N)…”).
+
+### Verification
+
+```
+flutter analyze  -> No issues found!  (19.6s)
+flutter test     -> All tests passed! (8 tests: formatters, model round-trips, dashboard smoke)
+```
+
+**Known gap:** `flutter build apk --debug` could not run on this machine — the Gradle wrapper (9.5.0) is not cached and `services.gradle.org` is unreachable, so Gradle cannot download its distribution. `flutter analyze` + `flutter test` were used as the phase gate instead; the debug APK still needs one successful online build, and no Android device/emulator is installed for an on-device CRUD pass.
+
+**SDK note:** Flutter 3.50 deprecates `package:flutter/material.dart`, so the app imports `package:material_ui/material_ui.dart` (the official Material library, now a direct dependency). `cupertino_icons` and the stray `material_ui`-era template leftovers were removed; direct dependencies are exactly the Phase 1 set plus `material_ui`.
+
+## 4. Documents
+
+| File | Role |
+| :--- | :--- |
+| `PLAN.md` | Full master execution plan — product copy rules, file tree, schema, workflows, monetization. Source of truth. |
+| `AGENTS.md` | Strict engineering rules: locked packages, permissions, architecture, disk hygiene, signature invalidation, copy guardrails. |
+| `PHASES.md` | The six phase prompts (Section 8 of `PLAN.md`, verbatim) with an index and per-phase exit gates. |
+| `Summary.md` | This file — environment and build status. |
+| `Work.txt` | Original source document, left untouched. |
+
+## 5. Setup notes
+
+- The JDK MSI's first `winget` run was cancelled at the UAC prompt; the retry succeeded. No fallback install was needed.
+- Bare `java -version` still reports Oracle JDK 26, which precedes JDK 17 on `Path`. Harmless: Flutter and Gradle use `JAVA_HOME`, pinned to 17. JDK 26 would break the Gradle/AGP versions the Flutter 3.50 templates use.
+- A duplicate `adb` from a winget `Google.PlatformTools` package was removed from `Path` (the package itself remains installed) to clear the "multiple adb binaries" warning from `flutter doctor`.
+- `D:\src\flutter_windows_3.50.3-stable.zip` (1.74 GB) was kept as a re-extract source. Safe to delete to reclaim space.
+- Open a **new terminal** before running Phase 1 so the updated environment variables are visible.
+
+## 6. Next
+
+Run the Phase 2 prompt from `PHASES.md`: install `image_picker geolocator geocoding image`, then build `location_service.dart` (5s GPS / 3s geocode timeouts, never blocking a save), `photo_stamp_service.dart` (`Isolate.run` stamping, 11% banner, ASCII-sanitised text, 300px thumbs) and the workspace UI. `FileHelper.projectFolder()` already owns the `originals/stamped/thumbs/signature` layout, and `PhotoRepository` already enforces the 4-photo Quick Report budget and signature invalidation on photo add/delete/note edit.
