@@ -1,6 +1,7 @@
 # Summary.md — WorkProof Build Status
 
 **State:** toolchain ready, project scaffolded, **Phase 1 complete.**
+**Repository:** `github.com/Madeshvar-unknown/workproof` (private, `main`)
 **Last verified:** 2026-12-16.
 
 ---
