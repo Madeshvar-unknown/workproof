@@ -80,8 +80,6 @@ class LocationService {
       addressSource: AddressSource.projectFallback,
     );
 
-    if (!await _isLocationServiceEnabled()) return fallback;
-
     switch (await _foregroundPermission()) {
       case _Permission.denied:
         return LocationFix(
@@ -94,6 +92,9 @@ class LocationService {
       case _Permission.granted:
         break;
     }
+
+    // A granted permission still cannot produce a fix with location turned off.
+    if (!await _isLocationServiceEnabled()) return fallback;
 
     final position = await _currentPosition();
     if (position == null) return fallback;
