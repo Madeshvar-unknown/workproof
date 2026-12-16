@@ -57,12 +57,13 @@ class BusinessProfileNotifier extends AsyncNotifier<BusinessProfileModel> {
   }
 
   /// Deletes the logo file and clears the stored path. [copyWith] cannot clear
-  /// a value, hence [BusinessProfileModel.withoutLogo].
+  /// a value, hence [BusinessProfileModel.withoutLogo]. The stored path is
+  /// passed along in case it differs from the canonical location.
   Future<void> clearLogo() async {
     final current = state.value;
     if (current == null) return;
 
-    await _branding.deleteLogo();
+    await _branding.deleteLogo(current.logoPath);
     final updated = current.withoutLogo();
     await _repository.saveBusinessProfile(updated);
     state = AsyncValue.data(updated);

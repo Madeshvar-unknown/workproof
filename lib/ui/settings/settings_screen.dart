@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../data/models/business_profile_model.dart';
 import '../../providers/settings_providers.dart';
+import '../../services/branding_service.dart';
 
 /// Business identity printed on every report header, plus the default PDF
 /// location preference. Everything is stored on the device.
@@ -54,6 +55,39 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The stored company logo preview.
+///
+/// The image is saved to a fixed path, so Flutter would keep serving the cached
+/// bitmap for that path after a replacement. The key carries the file's stamp on
+/// disk, which makes every overwrite decode again.
+class CompanyLogoPreview extends StatelessWidget {
+  const CompanyLogoPreview({super.key, required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 88,
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: AppColors.outline),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Image.file(
+      File(path),
+      key: ValueKey(BrandingService.imageKey(path)),
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => const Center(
+        child: Text(
+          'Logo file is missing',
+          style: TextStyle(fontSize: 12, color: AppColors.background),
+        ),
+      ),
+    ),
+  );
 }
 
 class _BusinessProfileForm extends ConsumerStatefulWidget {
@@ -107,10 +141,13 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
     });
 
     try {
+      // Read the live profile rather than the widget's copy: a logo removal
+      // publishes a new value, and saving must never write the old path back.
+      final current = ref.read(businessProfileProvider).value ?? widget.profile;
       await ref
           .read(businessProfileProvider.notifier)
           .save(
-            widget.profile.copyWith(
+            current.copyWith(
               businessName: _businessName.text,
               phone: _phone.text,
               email: _email.text,
@@ -286,28 +323,9 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
                   ),
                   const SizedBox(height: 12),
                   if (logoPath != null)
-                    Container(
-                      height: 88,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: AppColors.outline),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Image.file(
-                        File(logoPath),
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Text(
-                            'Logo file is missing',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.background,
-                            ),
-                          ),
-                        ),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: CompanyLogoPreview(path: logoPath),
                     ),
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _pickLogo,

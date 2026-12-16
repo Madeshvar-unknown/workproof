@@ -48,24 +48,32 @@ class SettingsRepository {
   Future<BusinessProfileModel> loadBusinessProfile() async =>
       BusinessProfileModel.fromSettings(await readAll());
 
-  /// Persists the profile. A cleared logo also drops the stored logo path so a
-  /// stale path can never be printed into a PDF header.
+  /// Every key a save touches. A null value means "remove this key" — that is
+  /// how a removed logo stays removed on the next load instead of coming back
+  /// from the stored path.
+  static Map<String, String?> profileWrites(BusinessProfileModel profile) => {
+    ...profile.toSettings(),
+    BusinessProfileModel.keyLogoPath: profile.logoPath,
+  };
+
+  /// Persists the profile, deleting the keys [profileWrites] reports as null.
   Future<void> saveBusinessProfile(BusinessProfileModel profile) async {
     final db = await _database.database;
     await db.transaction((txn) async {
-      final entries = profile.toSettings();
-      for (final entry in entries.entries) {
-        await txn.insert(DbTables.settings, {
-          'key': entry.key,
-          'value': entry.value,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-      if (profile.logoPath == null) {
-        await txn.delete(
-          DbTables.settings,
-          where: 'key = ?',
-          whereArgs: [BusinessProfileModel.keyLogoPath],
-        );
+      for (final entry in profileWrites(profile).entries) {
+        final value = entry.value;
+        if (value == null) {
+          await txn.delete(
+            DbTables.settings,
+            where: 'key = ?',
+            whereArgs: [entry.key],
+          );
+        } else {
+          await txn.insert(DbTables.settings, {
+            'key': entry.key,
+            'value': value,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
       }
     });
   }
