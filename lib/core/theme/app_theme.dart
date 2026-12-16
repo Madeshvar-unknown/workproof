@@ -2,16 +2,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 
-/// Material 3 theme: dark slate canvas, amber accent, hairline borders and
-/// tight corner radii — an industrial tool rather than a lifestyle app.
+/// Material 3 theme: near-black canvas, amber accent for primary actions,
+/// hairline borders and steady corner radii — an industrial tool rather than a
+/// lifestyle app.
 abstract final class AppTheme {
+  /// Horizontal screen gutter. Every screen uses it so edges line up.
+  static const double screenPadding = 16;
+
+  /// Gap between stacked cards and list items.
+  static const double cardGap = 12;
+
+  /// Corner radius of cards, sheets and image frames.
+  static const double radiusCard = 16;
+
+  /// Corner radius of buttons, inputs and chips.
+  static const double radiusControl = 14;
+
+  /// Every number the user compares — `WP-0001`, dates, counts, prices — is set
+  /// in tabular figures so a list never shifts by a digit.
+  static const List<FontFeature> tabularFigures = [FontFeature.tabularFigures()];
+
   static ThemeData get dark {
     const scheme = ColorScheme.dark(
       primary: AppColors.accent,
       onPrimary: AppColors.onAccent,
       primaryContainer: AppColors.accent,
       onPrimaryContainer: AppColors.onAccent,
-      secondary: AppColors.info,
+      secondary: AppColors.success,
       onSecondary: AppColors.onAccent,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
@@ -29,47 +46,62 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       splashFactory: InkSparkle.splashFactory,
+      visualDensity: VisualDensity.standard,
     );
 
-    final textTheme = base.textTheme
-        .apply(
-          bodyColor: AppColors.textPrimary,
-          displayColor: AppColors.textPrimary,
-        )
-        .copyWith(
-          headlineSmall: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-            color: AppColors.textPrimary,
+    final textTheme = _tabularFigures(
+      base.textTheme
+          .apply(
+            bodyColor: AppColors.textPrimary,
+            displayColor: AppColors.textPrimary,
+          )
+          .copyWith(
+            headlineSmall: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              color: AppColors.textPrimary,
+            ),
+            titleLarge: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+              color: AppColors.textPrimary,
+            ),
+            titleMedium: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+            titleSmall: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+            bodyMedium: const TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: AppColors.textPrimary,
+            ),
+            bodySmall: const TextStyle(
+              fontSize: 12.5,
+              height: 1.4,
+              color: AppColors.textSecondary,
+            ),
+            labelMedium: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+              color: AppColors.textSecondary,
+            ),
+            labelSmall: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: AppColors.textSecondary,
+            ),
           ),
-          titleLarge: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-          titleMedium: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-          bodyMedium: const TextStyle(
-            fontSize: 14,
-            height: 1.4,
-            color: AppColors.textPrimary,
-          ),
-          bodySmall: const TextStyle(
-            fontSize: 12,
-            height: 1.35,
-            color: AppColors.textSecondary,
-          ),
-          labelSmall: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
-            color: AppColors.textSecondary,
-          ),
-        );
+    );
 
     return base.copyWith(
       textTheme: textTheme,
@@ -93,7 +125,7 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(radiusCard),
           side: const BorderSide(color: AppColors.outline),
         ),
       ),
@@ -101,7 +133,7 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.outline),
         ),
         titleTextStyle: textTheme.titleLarge,
@@ -111,20 +143,22 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         modalBarrierColor: Color(0xB3000000),
+        dragHandleColor: AppColors.textMuted,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: AppColors.surfaceRaised,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
+          horizontal: 16,
+          vertical: 16,
         ),
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         floatingLabelStyle: const TextStyle(color: AppColors.accent),
+        helperStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
         border: _inputBorder(AppColors.outline),
         enabledBorder: _inputBorder(AppColors.outline),
         focusedBorder: _inputBorder(AppColors.accent),
@@ -135,6 +169,8 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.accent,
           foregroundColor: AppColors.onAccent,
+          disabledBackgroundColor: AppColors.surfaceRaised,
+          disabledForegroundColor: AppColors.textMuted,
           minimumSize: const Size(0, 48),
           textStyle: const TextStyle(
             fontSize: 15,
@@ -142,7 +178,7 @@ abstract final class AppTheme {
             letterSpacing: 0.2,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(radiusControl),
           ),
         ),
       ),
@@ -151,14 +187,16 @@ abstract final class AppTheme {
           foregroundColor: AppColors.textPrimary,
           minimumSize: const Size(0, 48),
           side: const BorderSide(color: AppColors.outline),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(radiusControl),
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.accent,
+          minimumSize: const Size(0, 44),
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
@@ -168,7 +206,7 @@ abstract final class AppTheme {
         elevation: 0,
         highlightElevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderRadius: BorderRadius.all(Radius.circular(radiusCard)),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
@@ -185,9 +223,18 @@ abstract final class AppTheme {
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: AppColors.surfaceRaised,
+        selectedColor: AppColors.accent,
         side: const BorderSide(color: AppColors.outline),
-        labelStyle: textTheme.labelSmall,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusControl),
+        ),
+        labelStyle: textTheme.labelMedium?.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+          color: AppColors.onAccent,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.outline,
@@ -198,7 +245,7 @@ abstract final class AppTheme {
         color: AppColors.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusControl),
           side: const BorderSide(color: AppColors.outline),
         ),
         textStyle: textTheme.bodyMedium,
@@ -209,7 +256,7 @@ abstract final class AppTheme {
         actionTextColor: AppColors.accent,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusControl),
           side: const BorderSide(color: AppColors.outline),
         ),
       ),
@@ -251,7 +298,27 @@ abstract final class AppTheme {
   }
 
   static OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(radiusControl),
     borderSide: BorderSide(color: color),
+  );
+
+  static TextTheme _tabularFigures(TextTheme theme) => TextTheme(
+    displayLarge: theme.displayLarge?.copyWith(fontFeatures: tabularFigures),
+    displayMedium: theme.displayMedium?.copyWith(fontFeatures: tabularFigures),
+    displaySmall: theme.displaySmall?.copyWith(fontFeatures: tabularFigures),
+    headlineLarge: theme.headlineLarge?.copyWith(fontFeatures: tabularFigures),
+    headlineMedium: theme.headlineMedium?.copyWith(
+      fontFeatures: tabularFigures,
+    ),
+    headlineSmall: theme.headlineSmall?.copyWith(fontFeatures: tabularFigures),
+    titleLarge: theme.titleLarge?.copyWith(fontFeatures: tabularFigures),
+    titleMedium: theme.titleMedium?.copyWith(fontFeatures: tabularFigures),
+    titleSmall: theme.titleSmall?.copyWith(fontFeatures: tabularFigures),
+    bodyLarge: theme.bodyLarge?.copyWith(fontFeatures: tabularFigures),
+    bodyMedium: theme.bodyMedium?.copyWith(fontFeatures: tabularFigures),
+    bodySmall: theme.bodySmall?.copyWith(fontFeatures: tabularFigures),
+    labelLarge: theme.labelLarge?.copyWith(fontFeatures: tabularFigures),
+    labelMedium: theme.labelMedium?.copyWith(fontFeatures: tabularFigures),
+    labelSmall: theme.labelSmall?.copyWith(fontFeatures: tabularFigures),
   );
 }

@@ -37,14 +37,18 @@ class ProjectRepository {
   static const String _reportPrefix = 'WP-';
   static const String _nextReportKey = 'counters.next_report_number';
 
-  /// Active jobs first, then most recently touched.
+  /// Active jobs first, then most recently touched. Each row carries its photo
+  /// count so the dashboard can show the job's size without a second query.
   Future<List<ProjectModel>> fetchAll() async {
     final db = await _database.database;
-    final rows = await db.query(
-      DbTables.projects,
-      orderBy:
-          "CASE status WHEN 'active' THEN 0 ELSE 1 END, updated_at_utc DESC",
-    );
+    final rows = await db.rawQuery('''
+      SELECT p.*, (
+        SELECT COUNT(*) FROM ${DbTables.photos} ph WHERE ph.project_id = p.id
+      ) AS photo_count
+      FROM ${DbTables.projects} p
+      ORDER BY CASE p.status WHEN 'active' THEN 0 ELSE 1 END,
+               p.updated_at_utc DESC
+    ''');
     return rows.map(ProjectModel.fromMap).toList(growable: false);
   }
 

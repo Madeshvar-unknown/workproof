@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_limits.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../data/models/photo_model.dart';
 import '../../providers/photo_providers.dart';
@@ -106,12 +107,12 @@ class _PhotoDetailSheetState extends ConsumerState<PhotoDetailSheet> {
                     border: Border.all(
                       color: stageColor.withValues(alpha: 0.5),
                     ),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    photo.stage.label,
+                    photo.stage.label.toUpperCase(),
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
                       color: stageColor,
@@ -145,7 +146,7 @@ class _PhotoDetailSheetState extends ConsumerState<PhotoDetailSheet> {
               decoration: BoxDecoration(
                 color: AppColors.background,
                 border: Border.all(color: AppColors.outline),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
               ),
               child: InteractiveViewer(
                 maxScale: 4,
@@ -187,14 +188,37 @@ class _PhotoDetailSheetState extends ConsumerState<PhotoDetailSheet> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.screenPadding,
+                12,
+                AppTheme.screenPadding,
+                16,
+              ),
               children: [
-                _MetaLine(
-                  icon: Icons.place_outlined,
-                  text: photo.address ?? 'Address not recorded',
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceRaised,
+                    border: Border.all(color: AppColors.outline),
+                    borderRadius: BorderRadius.circular(
+                      AppTheme.radiusControl,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _MetaLine(
+                        icon: Icons.place_outlined,
+                        text: photo.address ?? 'Address not recorded',
+                      ),
+                      const SizedBox(height: 7),
+                      _MetaLine(
+                        icon: Icons.my_location,
+                        text: _locationText(photo),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                _MetaLine(icon: Icons.my_location, text: _locationText(photo)),
                 const SizedBox(height: 14),
                 TextField(
                   controller: _note,

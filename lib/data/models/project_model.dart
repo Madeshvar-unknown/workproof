@@ -28,6 +28,7 @@ class ProjectModel {
     required this.revisionNumber,
     required this.createdAtUtc,
     required this.updatedAtUtc,
+    this.photoCount = 0,
     this.workOrder,
     this.clientPhone,
     this.notes,
@@ -48,6 +49,10 @@ class ProjectModel {
   final int revisionNumber;
   final int createdAtUtc;
   final int updatedAtUtc;
+
+  /// Photos stored for this job. A list projection: it is counted by the
+  /// dashboard query rather than stored on the row.
+  final int photoCount;
 
   /// Optional work order / invoice reference.
   final String? workOrder;
@@ -88,6 +93,7 @@ class ProjectModel {
     revisionNumber: (map['revision_number'] as num?)?.toInt() ?? 1,
     createdAtUtc: (map['created_at_utc'] as num).toInt(),
     updatedAtUtc: (map['updated_at_utc'] as num).toInt(),
+    photoCount: (map['photo_count'] as num?)?.toInt() ?? 0,
     workOrder: map['work_order'] as String?,
     clientPhone: map['client_phone'] as String?,
     notes: map['notes'] as String?,
@@ -136,6 +142,7 @@ class ProjectModel {
     notes: notes ?? this.notes,
     status: status,
     revisionNumber: revisionNumber,
+    photoCount: photoCount,
     signerName: signerName,
     signerRole: signerRole,
     signaturePath: signaturePath,

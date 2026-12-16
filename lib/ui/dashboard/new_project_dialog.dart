@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/models/project_model.dart';
 import '../../providers/project_providers.dart';
 
@@ -129,10 +130,27 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
     final theme = Theme.of(context);
 
     return AlertDialog(
-      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
       contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
       title: Row(
         children: [
+          Container(
+            height: 34,
+            width: 34,
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.14),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.4),
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              _isEditing ? Icons.edit_outlined : Icons.add_a_photo_outlined,
+              size: 17,
+              color: AppColors.accent,
+            ),
+          ),
+          const SizedBox(width: 11),
           Expanded(child: Text(_isEditing ? 'Edit job' : 'New job')),
           if (project != null) _ReportBadge(label: project.reportLabel),
         ],
@@ -149,11 +167,35 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
                 if (project != null && project.isSigned)
                   _RevisionWarning(revisionNumber: project.revisionNumber + 1),
                 if (!_isEditing)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Text(
-                      'A report number such as WP-0001 is assigned automatically.',
-                      style: theme.textTheme.bodySmall,
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      border: Border.all(color: AppColors.outline),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.tag,
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'A report number such as WP-0001 is assigned '
+                            'automatically.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 _field(
@@ -249,7 +291,7 @@ class _NewProjectDialogState extends ConsumerState<NewProjectDialog> {
     TextInputType? keyboardType,
     TextCapitalization capitalization = TextCapitalization.sentences,
   }) => Padding(
-    padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+    padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
     child: TextFormField(
       controller: controller,
       autofocus: autofocus,
@@ -286,12 +328,13 @@ class _ReportBadge extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surfaceRaised,
       border: Border.all(color: AppColors.outline),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(7),
     ),
     child: Text(
       label,
       style: const TextStyle(
         fontFamily: 'monospace',
+        fontFeatures: AppTheme.tabularFigures,
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.4,

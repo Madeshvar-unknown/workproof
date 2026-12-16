@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_limits.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../data/models/project_model.dart';
 import '../../providers/project_providers.dart';
@@ -21,6 +22,12 @@ enum _JobFilter {
   const _JobFilter(this.label);
 
   final String label;
+
+  bool matches(ProjectModel project) => switch (this) {
+    _JobFilter.all => true,
+    _JobFilter.active => !project.isSigned,
+    _JobFilter.signed => project.isSigned,
+  };
 }
 
 enum _CardAction { edit, delete }
@@ -53,25 +60,35 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 70,
+        toolbarHeight: 72,
+        titleSpacing: AppTheme.screenPadding,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('WorkProof'),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               'Job photo & completion reports',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall,
             ),
           ],
         ),
         actions: [
+          _PlanChip(
+            used: projects.length,
+            limit: AppLimits.freeMaxProjects,
+            isPro: isPro,
+            onTap: _openPaywall,
+          ),
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
             onPressed: _openSettings,
           ),
+          const SizedBox(width: 4),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -84,7 +101,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.screenPadding,
+                8,
+                AppTheme.screenPadding,
+                0,
+              ),
               child: TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
@@ -106,25 +128,43 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: SegmentedButton<_JobFilter>(
-                expandedInsets: EdgeInsets.zero,
-                showSelectedIcon: false,
-                segments: [
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.screenPadding,
+                AppTheme.cardGap,
+                AppTheme.screenPadding,
+                0,
+              ),
+              child: _FilterTabs(
+                counts: {
                   for (final filter in _JobFilter.values)
-                    ButtonSegment(value: filter, label: Text(filter.label)),
-                ],
-                selected: {_filter},
-                onSelectionChanged: (selection) =>
-                    setState(() => _filter = selection.first),
+                    filter: projects.where(filter.matches).length,
+                },
+                selected: _filter,
+                onChanged: (filter) => setState(() => _filter = filter),
               ),
             ),
             if (projectsAsync.hasValue)
-              _UsageMeter(used: projects.length, isPro: isPro),
+              _UsageMeter(
+                used: projects.length,
+                isPro: isPro,
+                onUpgrade: _openPaywall,
+              ),
             Expanded(child: _body(projectsAsync, projects)),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _openPaywall() async {
+    final isPro = ref.read(subscriptionProvider).value?.isPro ?? false;
+    if (isPro) return;
+    final used = ref.read(projectListProvider).value?.length ?? 0;
+    await PaywallSheet.show(
+      context,
+      reason: used >= AppLimits.freeMaxProjects
+          ? PaywallReason.jobLimit
+          : PaywallReason.generic,
     );
   }
 
@@ -153,9 +193,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         );
       }
       return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 108),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          14,
+          AppTheme.screenPadding,
+          108,
+        ),
         itemCount: visible.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        separatorBuilder: (_, _) => const SizedBox(height: AppTheme.cardGap),
         itemBuilder: (context, index) {
           final project = visible[index];
           return _ProjectCard(
@@ -185,11 +230,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ];
   }
 
-  bool _matchesFilter(ProjectModel project) => switch (_filter) {
-    _JobFilter.all => true,
-    _JobFilter.active => !project.isSigned,
-    _JobFilter.signed => project.isSigned,
-  };
+  bool _matchesFilter(ProjectModel project) => _filter.matches(project);
 
   bool _matchesQuery(ProjectModel project, String query) {
     if (query.isEmpty) return true;
@@ -288,10 +329,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 class _UsageMeter extends StatelessWidget {
-  const _UsageMeter({required this.used, required this.isPro});
+  const _UsageMeter({
+    required this.used,
+    required this.isPro,
+    required this.onUpgrade,
+  });
 
   final int used;
   final bool isPro;
+  final VoidCallback onUpgrade;
 
   @override
   Widget build(BuildContext context) {
@@ -300,51 +346,80 @@ class _UsageMeter extends StatelessWidget {
     final remaining = limit - used;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.screenPadding,
+        14,
+        AppTheme.screenPadding,
+        0,
+      ),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 14),
         decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border.all(color: AppColors.outline),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         ),
         child: isPro
             ? Row(
                 children: [
-                  const Icon(
-                    Icons.workspace_premium,
-                    size: 16,
-                    color: AppColors.accent,
+                  const _MeterIcon(
+                    icon: Icons.verified_user_outlined,
+                    color: AppColors.success,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'WorkProof Pro',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.textPrimary,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'WorkProof Pro',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Unlimited jobs · Full reports · No watermark',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                  Text('Unlimited jobs', style: theme.textTheme.labelSmall),
                 ],
               )
             : Column(
                 children: [
                   Row(
                     children: [
-                      Text(
-                        '$used of $limit Free Jobs Used',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.textPrimary,
+                      const _MeterIcon(
+                        icon: Icons.bolt_outlined,
+                        color: AppColors.accent,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$used of $limit Free Jobs Used',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              remaining > 0
+                                  ? '$remaining left before the free limit'
+                                  : 'Free limit reached',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
-                      const Spacer(),
-                      Text(
-                        remaining > 0 ? '$remaining left' : 'Free limit reached',
-                        style: theme.textTheme.labelSmall,
+                      const SizedBox(width: 4),
+                      TextButton(
+                        onPressed: onUpgrade,
+                        child: const Text('Upgrade'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
@@ -355,6 +430,165 @@ class _UsageMeter extends StatelessWidget {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+class _MeterIcon extends StatelessWidget {
+  const _MeterIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 34,
+    width: 34,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      border: Border.all(color: color.withValues(alpha: 0.35)),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Icon(icon, size: 18, color: color),
+  );
+}
+
+class _FilterTabs extends StatelessWidget {
+  const _FilterTabs({
+    required this.counts,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final Map<_JobFilter, int> counts;
+  final _JobFilter selected;
+  final ValueChanged<_JobFilter> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.outline),
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+      ),
+      child: Row(
+        children: [
+          for (final filter in _JobFilter.values)
+            Expanded(
+              child: InkWell(
+                onTap: () => onChanged(filter),
+                borderRadius: BorderRadius.circular(10),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: filter == selected
+                        ? AppColors.accent
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        filter.label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: filter == selected
+                              ? AppColors.onAccent
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${counts[filter] ?? 0}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontSize: 11.5,
+                          color: filter == selected
+                              ? AppColors.onAccent.withValues(alpha: 0.7)
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanChip extends StatelessWidget {
+  const _PlanChip({
+    required this.used,
+    required this.limit,
+    required this.isPro,
+    required this.onTap,
+  });
+
+  final int used;
+  final int limit;
+  final bool isPro;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isPro ? AppColors.accent : AppColors.textSecondary;
+    final label = isPro ? 'PRO' : '$used/$limit FREE';
+
+    return Semantics(
+      button: !isPro,
+      label: isPro ? 'WorkProof Pro plan' : 'Free plan, upgrade',
+      child: InkWell(
+        onTap: isPro ? null : onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: SizedBox(
+          height: 48,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: isPro
+                    ? AppColors.accent.withValues(alpha: 0.14)
+                    : Colors.transparent,
+                border: Border.all(
+                  color: isPro ? AppColors.accent : AppColors.outline,
+                ),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isPro ? Icons.workspace_premium : Icons.person_outline,
+                    size: 13,
+                    color: color,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -383,7 +617,7 @@ class _ProjectCard extends StatelessWidget {
       child: InkWell(
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 6, 14),
+          padding: const EdgeInsets.fromLTRB(16, 12, 4, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -427,52 +661,99 @@ class _ProjectCard extends StatelessWidget {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 12),
                 child: Text(
                   project.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.1,
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              _IconLine(icon: Icons.person_outline, text: project.clientName),
-              const SizedBox(height: 3),
-              _IconLine(icon: Icons.place_outlined, text: project.address),
               const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Column(
+                  children: [
+                    _IconLine(
+                      icon: Icons.person_outline,
+                      text: project.clientName,
+                    ),
+                    const SizedBox(height: 5),
+                    _IconLine(
+                      icon: Icons.place_outlined,
+                      text: project.address,
+                    ),
+                    if (workOrder != null) ...[
+                      const SizedBox(height: 5),
+                      _IconLine(icon: Icons.tag, text: 'WO $workOrder'),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(
-                    Icons.schedule,
-                    size: 13,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Updated ${DateFormatter.relative(project.updatedAt)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                  if (workOrder != null) ...[
-                    const Spacer(),
-                    Flexible(
-                      child: Text(
-                        'WO $workOrder',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.textMuted,
-                        ),
+                  _PhotoCountPill(count: project.photoCount),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Text(
+                      'Updated ${DateFormatter.relative(project.updatedAt)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11.5,
+                        color: AppColors.textMuted,
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PhotoCountPill extends StatelessWidget {
+  const _PhotoCountPill({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final empty = count == 0;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceRaised,
+        border: Border.all(color: AppColors.outline),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            empty ? Icons.photo_camera_outlined : Icons.photo_library_outlined,
+            size: 13,
+            color: empty ? AppColors.textMuted : AppColors.textSecondary,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            empty ? 'No photos' : '$count ${count == 1 ? 'photo' : 'photos'}',
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 10.5,
+              letterSpacing: 0.3,
+              color: empty ? AppColors.textMuted : AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -489,12 +770,13 @@ class _ReportNumber extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surfaceRaised,
       border: Border.all(color: AppColors.outline),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(7),
     ),
     child: Text(
       number,
       style: const TextStyle(
         fontFamily: 'monospace',
+        fontFeatures: AppTheme.tabularFigures,
         fontSize: 12,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.5,
@@ -537,11 +819,11 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = signed ? AppColors.success : AppColors.accent;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         border: Border.all(color: color.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -631,30 +913,21 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 56,
-              width: 56,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.outline),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, size: 26, color: AppColors.accent),
-            ),
-            const SizedBox(height: 16),
+            _EmptyIllustration(icon: icon),
+            const SizedBox(height: 20),
             Text(
               title,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               FilledButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ],
@@ -662,4 +935,84 @@ class _EmptyState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A stacked set of tool tiles instead of a lone grey icon.
+class _EmptyIllustration extends StatelessWidget {
+  const _EmptyIllustration({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 104,
+    width: 128,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          height: 88,
+          width: 88,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.outline),
+            borderRadius: BorderRadius.circular(24),
+          ),
+        ),
+        Icon(icon, size: 34, color: AppColors.accent),
+        Positioned(
+          left: 0,
+          top: 8,
+          child: _IllustrationBadge(
+            icon: Icons.add_a_photo_outlined,
+            color: AppColors.accent,
+          ),
+        ),
+        Positioned(
+          right: 0,
+          bottom: 8,
+          child: _IllustrationBadge(
+            icon: Icons.check_rounded,
+            color: AppColors.success,
+          ),
+        ),
+        Positioned(
+          right: 10,
+          top: 0,
+          child: _IllustrationBadge(
+            icon: Icons.timer_outlined,
+            color: AppColors.info,
+            small: true,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _IllustrationBadge extends StatelessWidget {
+  const _IllustrationBadge({
+    required this.icon,
+    required this.color,
+    this.small = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: small ? 24 : 30,
+    width: small ? 24 : 30,
+    decoration: BoxDecoration(
+      color: AppColors.surfaceRaised,
+      border: Border.all(color: color.withValues(alpha: 0.45)),
+      borderRadius: BorderRadius.circular(9),
+      boxShadow: const [
+        BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2)),
+      ],
+    ),
+    child: Icon(icon, size: small ? 13 : 16, color: color),
+  );
 }

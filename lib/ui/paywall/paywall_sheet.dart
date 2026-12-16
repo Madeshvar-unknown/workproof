@@ -4,6 +4,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_limits.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/subscription_providers.dart';
 import '../../services/subscription_service.dart';
 
@@ -18,7 +19,7 @@ enum PaywallPlan {
     launchPrice: r'$39.99',
     cadence: 'per year',
     note: r'$3.33/mo · Save 33%',
-    badge: 'BEST VALUE',
+    badge: 'BEST VALUE · SAVE 33%',
   ),
   monthly(
     productId: SubscriptionService.monthlyProductId,
@@ -193,17 +194,21 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    height: 44,
-                    width: 44,
-                    decoration: const BoxDecoration(
-                      color: AppColors.accent,
-                      shape: BoxShape.circle,
+                    height: 46,
+                    width: 46,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent.withValues(alpha: 0.14),
+                      border: Border.all(
+                        color: AppColors.accent.withValues(alpha: 0.5),
+                      ),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(
                       Icons.workspace_premium,
-                      color: AppColors.onAccent,
+                      color: AppColors.accent,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -213,9 +218,13 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                       children: [
                         Text(
                           'Unlock WorkProof Pro',
-                          style: theme.textTheme.titleLarge,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 5),
                         Text(_headline, style: theme.textTheme.bodySmall),
                       ],
                     ),
@@ -223,33 +232,45 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                 ],
               ),
               const SizedBox(height: 18),
-              const _Benefit(
-                icon: Icons.all_inclusive,
-                title: 'Unlimited jobs',
-                detail:
-                    'Free is capped at ${AppLimits.freeMaxProjects} stored '
-                    'jobs. Pro has no limit.',
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  border: Border.all(color: AppColors.outline),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                ),
+                child: Column(
+                  children: [
+                    const _Benefit(
+                      title: 'Unlimited jobs',
+                      detail:
+                          'Free is capped at ${AppLimits.freeMaxProjects} '
+                          'stored jobs. Pro has no limit.',
+                    ),
+                    const _Benefit(
+                      title: 'Full multi-page Job Reports',
+                      detail:
+                          'Every Before, During and After photo, not just the '
+                          'one-page summary.',
+                    ),
+                    const _Benefit(
+                      title: 'Watermark-free PDFs',
+                      detail:
+                          'Remove the "Generated with WorkProof" footer from '
+                          'every page.',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _Benefit(
+                        title: 'Your branding on every export',
+                        detail: 'Logo and business details on every report.',
+                        last: true,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const _Benefit(
-                icon: Icons.picture_as_pdf_outlined,
-                title: 'Full multi-page Job Reports',
-                detail:
-                    'Every Before, During and After photo, not just the '
-                    'one-page summary.',
-              ),
-              const _Benefit(
-                icon: Icons.auto_awesome_outlined,
-                title: 'Watermark-free PDFs',
-                detail:
-                    'Remove the "Generated with WorkProof" footer from every '
-                    'page.',
-              ),
-              const _Benefit(
-                icon: Icons.workspace_premium_outlined,
-                title: 'Priority business branding',
-                detail: 'Your logo and business details on every export.',
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               for (final plan in PaywallPlan.values) ...[
                 _PlanCard(
                   plan: plan,
@@ -277,8 +298,10 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceRaised,
-                    border: Border.all(color: AppColors.accent),
-                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.accent.withValues(alpha: 0.6),
+                    ),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   ),
                   child: Text(
                     _message!,
@@ -289,6 +312,14 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                 ),
               FilledButton(
                 onPressed: _busy ? null : _purchase,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 54),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.2,
+                  ),
+                ),
                 child: _busy
                     ? const SizedBox(
                         height: 20,
@@ -303,12 +334,21 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                         '${_price(_selected)}',
                       ),
               ),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: _busy ? null : _restore,
-                child: const Text('Restore Purchases'),
+              const SizedBox(height: 2),
+              Center(
+                child: TextButton(
+                  onPressed: _busy ? null : _restore,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textSecondary,
+                    textStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: const Text('Restore Purchases'),
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 'Payment is handled by Google Play. Subscriptions renew '
                 'automatically and can be cancelled in the Play Store at any '
@@ -316,7 +356,8 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.textMuted,
-                  fontSize: 11,
+                  fontSize: 10.5,
+                  height: 1.4,
                 ),
               ),
             ],
@@ -328,31 +369,48 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
 }
 
 class _Benefit extends StatelessWidget {
-  const _Benefit({
-    required this.icon,
-    required this.title,
-    required this.detail,
-  });
+  const _Benefit({required this.title, required this.detail, this.last = false});
 
-  final IconData icon;
   final String title;
   final String detail;
+  final bool last;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: last
+          ? null
+          : const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.outline),
+              ),
+            ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.accent),
-          const SizedBox(width: 10),
+          Container(
+            height: 20,
+            width: 20,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+              color: AppColors.success.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              size: 13,
+              color: AppColors.success,
+            ),
+          ),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 1),
                 Text(detail, style: theme.textTheme.bodySmall),
               ],
             ),
@@ -384,16 +442,18 @@ class _PlanCard extends StatelessWidget {
 
     return InkWell(
       onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceRaised : AppColors.surface,
+          color: selected
+              ? AppColors.accent.withValues(alpha: 0.07)
+              : AppColors.surface,
           border: Border.all(
             color: selected ? AppColors.accent : AppColors.outline,
             width: selected ? 1.6 : 1,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         ),
         child: Row(
           children: [
@@ -407,34 +467,44 @@ class _PlanCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Text(plan.title, style: theme.textTheme.titleMedium),
-                      if (plan.badge != null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accent,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            plan.badge!,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.onAccent,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 9,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                  Text(
+                    plan.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(plan.note, style: theme.textTheme.bodySmall),
+                  if (plan.badge != null) ...[
+                    const SizedBox(height: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.16),
+                        border: Border.all(
+                          color: AppColors.success.withValues(alpha: 0.45),
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        plan.badge!,
+                        style: const TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                          color: AppColors.success,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  Text(
+                    plan.note,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: selected ? AppColors.textPrimary : null,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -442,7 +512,16 @@ class _PlanCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(price, style: theme.textTheme.titleMedium),
+                Text(
+                  price,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontFeatures: AppTheme.tabularFigures,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: selected ? AppColors.accent : AppColors.textPrimary,
+                  ),
+                ),
                 Text(
                   plan.cadence,
                   style: theme.textTheme.labelSmall?.copyWith(

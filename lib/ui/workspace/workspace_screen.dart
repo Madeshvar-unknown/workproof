@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_limits.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../core/utils/file_helper.dart';
 import '../../data/models/business_profile_model.dart';
@@ -74,52 +75,54 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              project?.name ?? 'Job',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (project != null)
-              Text(project.reportLabel, style: theme.textTheme.labelSmall),
-          ],
-        ),
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: [for (final stage in PhotoStage.values) Tab(text: stage.label)],
+        title: Text(
+          project?.reportNumber ?? 'Job',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontFamily: 'monospace',
+            fontFeatures: AppTheme.tabularFigures,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1,
+            color: AppColors.accent,
+          ),
         ),
         actions: [
+          // While the job is unsigned the dock belongs to the sign-off CTA, so
+          // exporting stays reachable from the header.
           if (project != null && !project.isSigned)
             IconButton(
-              tooltip: 'Client acknowledgment',
-              icon: const Icon(Icons.draw_outlined),
-              onPressed: _openSignature,
+              tooltip: 'Export PDF',
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: _exporting || _saving ? null : _export,
             ),
-          IconButton(
-            tooltip: 'Export PDF',
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            onPressed: project == null || _exporting || _saving ? null : _export,
-          ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _saving ? null : _capture,
-        icon: const Icon(Icons.photo_camera_outlined),
-        label: Text(_saving ? 'Saving…' : 'Add photo'),
       ),
       body: SafeArea(
         top: false,
         child: Column(
           children: [
+            if (project != null) _ProjectHeader(project: project),
             if (project != null &&
                 project.revisionNumber > 1 &&
                 !project.isSigned)
               _RevisionNotice(revision: project.revisionNumber),
             if (_saving) const _ProgressBar(label: 'Stamping photo…'),
             if (_exporting) const _ProgressBar(label: 'Building PDF report…'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.screenPadding,
+                12,
+                AppTheme.screenPadding,
+                6,
+              ),
+              child: _StageTabs(
+                controller: _tabs,
+                counts: {
+                  for (final stage in PhotoStage.values)
+                    stage: grouped[stage]?.length ?? 0,
+                },
+              ),
+            ),
             Expanded(
               child: photosAsync.when(
                 data: (_) => TabBarView(
@@ -143,6 +146,13 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
           ],
         ),
       ),
+      bottomNavigationBar: _ActionDock(
+        signed: project?.isSigned ?? false,
+        busy: _saving || _exporting,
+        onCapture: _capture,
+        onSignOff: _openSignature,
+        onExport: _export,
+      ),
     );
   }
 
@@ -151,8 +161,8 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
       return _EmptyStage(
         title: 'No ${stage.label} photos yet',
         message:
-            'Document this stage while you are on site. Tap Add photo to '
-            'capture. Location is optional and never blocks a save.',
+            'Document this stage while you are on site. Tap Capture Photo to '
+            'shoot. Location is optional and never blocks a save.',
         actionLabel: _saving ? null : 'Add photo',
         onAction: _saving ? null : _capture,
       );
@@ -162,7 +172,12 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
       onRefresh: () =>
           ref.read(photoListProvider(widget.projectId).notifier).reload(),
       child: GridView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 112),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          10,
+          AppTheme.screenPadding,
+          24,
+        ),
         physics: const AlwaysScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
@@ -610,25 +625,25 @@ class _EmptyStage extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 96),
+        padding: const EdgeInsets.fromLTRB(32, 24, 32, 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              height: 56,
-              width: 56,
+              height: 64,
+              width: 64,
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 border: Border.all(color: AppColors.outline),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: const Icon(
                 Icons.photo_camera_outlined,
-                size: 26,
+                size: 28,
                 color: AppColors.accent,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -644,6 +659,289 @@ class _EmptyStage extends StatelessWidget {
               const SizedBox(height: 20),
               FilledButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Job identity above the stage tabs: name, client and acknowledgment state.
+class _ProjectHeader extends StatelessWidget {
+  const _ProjectHeader({required this.project});
+
+  final ProjectModel project;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.screenPadding,
+        2,
+        AppTheme.screenPadding,
+        14,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.outline)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  project.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(fontSize: 18),
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.person_outline,
+                      size: 13,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        project.clientName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    if (project.revisionNumber > 1) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        'REV ${project.revisionNumber}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 9.5,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          _JobStatusBadge(signed: project.isSigned),
+        ],
+      ),
+    );
+  }
+}
+
+class _JobStatusBadge extends StatelessWidget {
+  const _JobStatusBadge({required this.signed});
+
+  final bool signed;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = signed ? AppColors.success : AppColors.accent;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            signed ? Icons.verified_outlined : Icons.circle,
+            size: signed ? 13 : 7,
+            color: color,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            signed ? 'SIGNED' : 'ACTIVE',
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Segmented BEFORE / DURING / AFTER control with a count per stage.
+class _StageTabs extends StatelessWidget {
+  const _StageTabs({required this.controller, required this.counts});
+
+  final TabController controller;
+  final Map<PhotoStage, int> counts;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.outline),
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+      ),
+      child: TabBar(
+        controller: controller,
+        dividerHeight: 0,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: AppColors.accent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        overlayColor: WidgetStatePropertyAll(
+          AppColors.accent.withValues(alpha: 0.08),
+        ),
+        labelColor: AppColors.onAccent,
+        unselectedLabelColor: AppColors.textSecondary,
+        labelStyle: theme.textTheme.labelMedium?.copyWith(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.7,
+        ),
+        unselectedLabelStyle: theme.textTheme.labelMedium?.copyWith(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.7,
+        ),
+        tabs: [
+          for (final stage in PhotoStage.values)
+            Tab(
+              height: 40,
+              child: _StageTabLabel(
+                label: stage.label.toUpperCase(),
+                count: counts[stage] ?? 0,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StageTabLabel extends StatelessWidget {
+  const _StageTabLabel({required this.label, required this.count});
+
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final countColor = count == 0 ? AppColors.textMuted : Colors.white;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label),
+        const SizedBox(width: 6),
+        Container(
+          constraints: const BoxConstraints(minWidth: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(7),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            '$count',
+            style: TextStyle(
+              fontFeatures: AppTheme.tabularFigures,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.2,
+              color: countColor,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Docked action bar: capture is primary, sign-off or export is secondary.
+class _ActionDock extends StatelessWidget {
+  const _ActionDock({
+    required this.signed,
+    required this.busy,
+    required this.onCapture,
+    required this.onSignOff,
+    required this.onExport,
+  });
+
+  final bool signed;
+  final bool busy;
+  final VoidCallback onCapture;
+  final VoidCallback onSignOff;
+  final VoidCallback onExport;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          10,
+          AppTheme.screenPadding,
+          12,
+        ),
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          border: Border(top: BorderSide(color: AppColors.outline)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: busy ? null : (signed ? onExport : onSignOff),
+                icon: Icon(
+                  signed
+                      ? Icons.picture_as_pdf_outlined
+                      : Icons.draw_outlined,
+                  size: 18,
+                ),
+                label: Text(signed ? 'Export PDF' : 'Sign Off'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: busy ? null : onCapture,
+                icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                label: Text(busy ? 'Working…' : 'Capture Photo'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

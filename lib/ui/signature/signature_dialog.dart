@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signature/signature.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/project_providers.dart';
 
 /// Full-screen capture of the client's on-glass acknowledgment.
@@ -127,18 +128,46 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceRaised,
+                              color: AppColors.background,
                               border: Border.all(color: AppColors.outline),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'I acknowledge that the work documented in this '
-                              'report was inspected and completed as described',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                height: 1.45,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radiusControl,
                               ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.gavel_outlined,
+                                      size: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      'CLIENT ACKNOWLEDGMENT',
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            fontSize: 9.5,
+                                            letterSpacing: 1,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 9),
+                                Text(
+                                  'I acknowledge that the work documented in '
+                                  'this report was inspected and completed as '
+                                  'described',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -209,13 +238,80 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
                           color: _error != null
                               ? AppColors.danger
                               : AppColors.outline,
+                          width: _error != null ? 1.6 : 1,
                         ),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusControl,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x40000000),
+                            blurRadius: 10,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
                       ),
-                      child: Signature(
-                        controller: _signature,
-                        height: padHeight,
-                        backgroundColor: Colors.white,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Signature(
+                              controller: _signature,
+                              height: padHeight,
+                              backgroundColor: Colors.white,
+                            ),
+                          ),
+                          // Baseline and hint make the pad read as a paper
+                          // sign-off card; both ignore touches.
+                          Positioned(
+                            left: 18,
+                            right: 18,
+                            bottom: 32,
+                            child: IgnorePointer(
+                              child: Container(
+                                height: 1,
+                                color: const Color(0xFF94A3B8),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 18,
+                            bottom: 12,
+                            child: IgnorePointer(
+                              child: Text(
+                                'Sign above line',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 9.5,
+                                  letterSpacing: 0.6,
+                                  color: const Color(0xFF94A3B8),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: 14,
+                            bottom: 10,
+                            child: IgnorePointer(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.edit_outlined,
+                                    size: 11,
+                                    color: const Color(0xFF94A3B8),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Use a finger or stylus',
+                                    style: theme.textTheme.labelSmall
+                                        ?.copyWith(
+                                          fontSize: 9.5,
+                                          color: const Color(0xFF94A3B8),
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

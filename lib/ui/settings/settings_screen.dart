@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/models/business_profile_model.dart';
 import '../../providers/settings_providers.dart';
 import '../../providers/subscription_providers.dart';
@@ -71,12 +72,13 @@ class CompanyLogoPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 88,
+    height: 96,
+    width: 108,
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
       color: Colors.white,
       border: Border.all(color: AppColors.outline),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
     ),
     child: Image.file(
       File(path),
@@ -85,7 +87,7 @@ class CompanyLogoPreview extends StatelessWidget {
       errorBuilder: (_, _, _) => const Center(
         child: Text(
           'Logo file is missing',
-          style: TextStyle(fontSize: 12, color: AppColors.background),
+          style: TextStyle(fontSize: 10, color: AppColors.background),
         ),
       ),
     ),
@@ -238,16 +240,21 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          10,
+          AppTheme.screenPadding,
+          40,
+        ),
         children: [
-          Text('BUSINESS PROFILE', style: theme.textTheme.labelSmall),
-          const SizedBox(height: 6),
-          Text(
-            'Printed in the report header, next to the timestamped job photos '
-            'and the client acknowledgment.',
-            style: theme.textTheme.bodySmall,
+          const _SectionHeader(
+            icon: Icons.business_center_outlined,
+            title: 'BUSINESS PROFILE',
+            detail:
+                'Printed in the report header, next to the timestamped job '
+                'photos and the client acknowledgment.',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -297,58 +304,88 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Company logo',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ),
-                      if (logoPath != null)
-                        TextButton(
-                          onPressed: _busy ? null : _clearLogo,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.danger,
-                          ),
-                          child: const Text('Remove'),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'One image, used on every report. PNG or JPEG.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
                   if (logoPath != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: CompanyLogoPreview(path: logoPath),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _pickLogo,
-                    icon: _logoBusy
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.image_outlined, size: 18),
-                    label: Text(
-                      logoPath == null ? 'Choose logo' : 'Change logo',
+                    CompanyLogoPreview(path: logoPath)
+                  else
+                    const _LogoPlaceholder(),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Company logo',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'One image, used on every report. PNG or JPEG.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _busy ? null : _pickLogo,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 40),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                              ),
+                              icon: _logoBusy
+                                  ? const SizedBox(
+                                      height: 16,
+                                      width: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.image_outlined,
+                                      size: 17,
+                                    ),
+                              label: Text(
+                                logoPath == null ? 'Choose logo' : 'Change',
+                              ),
+                            ),
+                            if (logoPath != null)
+                              TextButton(
+                                onPressed: _busy ? null : _clearLogo,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.danger,
+                                  minimumSize: const Size(0, 40),
+                                  textStyle: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                child: const Text('Remove'),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Text('PDF PREFERENCES', style: theme.textTheme.labelSmall),
-          const SizedBox(height: 10),
+          const SizedBox(height: 22),
+          const _SectionHeader(
+            icon: Icons.picture_as_pdf_outlined,
+            title: 'PDF PREFERENCES',
+            detail:
+                'What the generated Job Report prints about where the work '
+                'happened.',
+          ),
+          const SizedBox(height: 12),
           Card(
             child: SwitchListTile(
               value: widget.profile.includeGpsOnPdf,
@@ -363,9 +400,13 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
             ),
           ),
           if (kDebugMode) ...[
-            const SizedBox(height: 24),
-            Text('DEVELOPER', style: theme.textTheme.labelSmall),
-            const SizedBox(height: 10),
+            const SizedBox(height: 22),
+            const _SectionHeader(
+              icon: Icons.science_outlined,
+              title: 'DEVELOPER',
+              detail: 'Debug builds only. Never shipped to the Play Store.',
+            ),
+            const SizedBox(height: 12),
             Card(
               child: SwitchListTile(
                 value:
@@ -384,9 +425,10 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
               ),
             ),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           FilledButton(
             onPressed: _busy ? null : _save,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
             child: _saving
                 ? const SizedBox(
                     height: 20,
@@ -440,6 +482,79 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
                     ? '$label is required'
                     : null
               : null),
+    ),
+  );
+}
+
+/// Small-caps section heading with a rule and a one-line promise of what the
+/// section controls.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.icon,
+    required this.title,
+    required this.detail,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 15, color: AppColors.accent),
+            const SizedBox(width: 7),
+            Text(
+              title,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 11,
+                letterSpacing: 1.1,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(detail, style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+/// Empty logo slot, sized like [CompanyLogoPreview] so the card never jumps
+/// when a logo is picked.
+class _LogoPlaceholder extends StatelessWidget {
+  const _LogoPlaceholder();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 96,
+    width: 108,
+    decoration: BoxDecoration(
+      color: AppColors.surfaceRaised,
+      border: Border.all(color: AppColors.outline),
+      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+    ),
+    child: const Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.business_outlined, size: 24, color: AppColors.textMuted),
+        SizedBox(height: 6),
+        Text(
+          'NO LOGO',
+          style: TextStyle(
+            fontSize: 8.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+            color: AppColors.textMuted,
+          ),
+        ),
+      ],
     ),
   );
 }
