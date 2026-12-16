@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../data/models/business_profile_model.dart';
 import '../../providers/settings_providers.dart';
+import '../../providers/subscription_providers.dart';
 import '../../services/branding_service.dart';
 
 /// Business identity printed on every report header, plus the default PDF
@@ -360,6 +362,28 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
               ),
             ),
           ),
+          if (kDebugMode) ...[
+            const SizedBox(height: 24),
+            Text('DEVELOPER', style: theme.textTheme.labelSmall),
+            const SizedBox(height: 10),
+            Card(
+              child: SwitchListTile(
+                value:
+                    ref.watch(subscriptionProvider).value?.debugOverride ??
+                    false,
+                onChanged: (value) => ref
+                    .read(subscriptionProvider.notifier)
+                    .setDebugPro(value),
+                activeThumbColor: AppColors.accent,
+                secondary: const Icon(Icons.science_outlined, size: 20),
+                title: const Text('Demo Pro entitlement'),
+                subtitle: const Text(
+                  'Debug builds only. Unlocks unlimited jobs, Full Reports and '
+                  'watermark-free PDFs without a Play Store purchase.',
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _busy ? null : _save,

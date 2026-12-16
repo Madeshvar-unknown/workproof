@@ -6,6 +6,8 @@ import '../../core/constants/app_limits.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../data/models/project_model.dart';
 import '../../providers/project_providers.dart';
+import '../../providers/subscription_providers.dart';
+import '../paywall/paywall_sheet.dart';
 import '../settings/settings_screen.dart';
 import '../workspace/workspace_screen.dart';
 import 'new_project_dialog.dart';
@@ -46,6 +48,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final projectsAsync = ref.watch(projectListProvider);
     final projects = projectsAsync.value ?? const <ProjectModel>[];
+    final isPro = ref.watch(subscriptionProvider).value?.isPro ?? false;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -116,7 +119,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     setState(() => _filter = selection.first),
               ),
             ),
-            if (projectsAsync.hasValue) _UsageMeter(used: projects.length),
+            if (projectsAsync.hasValue)
+              _UsageMeter(used: projects.length, isPro: isPro),
             Expanded(child: _body(projectsAsync, projects)),
           ],
         ),
@@ -211,6 +215,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
 
   Future<void> _openEditor({ProjectModel? project}) async {
+    if (project == null) {
+      final isPro = ref.read(subscriptionProvider).value?.isPro ?? false;
+      final used = ref.read(projectListProvider).value?.length ?? 0;
+      if (!isPro && used >= AppLimits.freeMaxProjects) {
+        await PaywallSheet.show(context, reason: PaywallReason.jobLimit);
+        return;
+      }
+    }
+
     final outcome = await NewProjectDialog.show(context, project: project);
     if (outcome == null || !mounted) return;
 
@@ -275,9 +288,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 class _UsageMeter extends StatelessWidget {
-  const _UsageMeter({required this.used});
+  const _UsageMeter({required this.used, required this.isPro});
 
   final int used;
+  final bool isPro;
 
   @override
   Widget build(BuildContext context) {
@@ -294,34 +308,53 @@ class _UsageMeter extends StatelessWidget {
           border: Border.all(color: AppColors.outline),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Text(
-                  '$used of $limit Free Jobs Used',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.textPrimary,
+        child: isPro
+            ? Row(
+                children: [
+                  const Icon(
+                    Icons.workspace_premium,
+                    size: 16,
+                    color: AppColors.accent,
                   ),
-                ),
-                const Spacer(),
-                Text(
-                  remaining > 0 ? '$remaining left' : 'Free limit reached',
-                  style: theme.textTheme.labelSmall,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: (used / limit).clamp(0.0, 1.0),
-                minHeight: 5,
-                backgroundColor: AppColors.surfaceRaised,
+                  const SizedBox(width: 8),
+                  Text(
+                    'WorkProof Pro',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text('Unlimited jobs', style: theme.textTheme.labelSmall),
+                ],
+              )
+            : Column(
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '$used of $limit Free Jobs Used',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        remaining > 0 ? '$remaining left' : 'Free limit reached',
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: (used / limit).clamp(0.0, 1.0),
+                      minHeight: 5,
+                      backgroundColor: AppColors.surfaceRaised,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

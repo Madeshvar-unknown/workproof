@@ -48,6 +48,7 @@ dependencies:
   signature: ^6.4.0
   pdf: ^3.13.1
   share_plus: ^13.3.1
+  purchases_flutter: ^12.3.0
 
 dev_dependencies:
   flutter_test:

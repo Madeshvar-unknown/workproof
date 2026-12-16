@@ -16,9 +16,11 @@ import '../../data/models/project_model.dart';
 import '../../providers/photo_providers.dart';
 import '../../providers/project_providers.dart';
 import '../../providers/settings_providers.dart';
+import '../../providers/subscription_providers.dart';
 import '../../services/location_service.dart';
 import '../../services/pdf_report_service.dart';
 import '../../services/photo_stamp_service.dart';
+import '../paywall/paywall_sheet.dart';
 import '../signature/signature_dialog.dart';
 import 'photo_detail_sheet.dart';
 import 'photo_grid_item.dart';
@@ -222,8 +224,13 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
       return;
     }
 
-    final mode = await _chooseReportMode(project, photos);
+    final isPro = ref.read(subscriptionProvider).value?.isPro ?? false;
+    final mode = await _chooseReportMode(project, photos, isPro: isPro);
     if (!mounted || mode == null) return;
+    if (mode == ReportMode.full && !isPro) {
+      await PaywallSheet.show(context, reason: PaywallReason.fullReport);
+      return;
+    }
 
     final business =
         ref.read(businessProfileProvider).value ??
@@ -238,6 +245,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
           business: business,
           mode: mode,
           showExactGps: business.includeGpsOnPdf,
+          isPro: isPro,
         ),
       );
       if (!mounted) return;
@@ -265,12 +273,12 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
 
   Future<ReportMode?> _chooseReportMode(
     ProjectModel project,
-    List<PhotoModel> photos,
-  ) {
+    List<PhotoModel> photos, {
+    required bool isPro,
+  }) {
     final starred = quickReportPhotos(photos).length;
     final gpsNote = ref.read(businessProfileProvider).value?.includeGpsOnPdf ??
         true;
-
     return showModalBottomSheet<ReportMode>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -306,10 +314,40 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                 onTap: () => Navigator.of(sheetContext).pop(ReportMode.quick),
               ),
               ListTile(
-                leading: const Icon(Icons.collections_outlined),
-                title: Text(ReportMode.full.label),
+                leading: Icon(
+                  isPro ? Icons.collections_outlined : Icons.lock_outline,
+                ),
+                title: Row(
+                  children: [
+                    Text(ReportMode.full.label),
+                    if (!isPro) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'PRO',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: AppColors.onAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
                 subtitle: Text(
-                  '${photos.length} photos · Before, During and After',
+                  isPro
+                      ? '${photos.length} photos · Before, During and After'
+                      : '${photos.length} photos · Upgrade to unlock full '
+                            'documentation',
                 ),
                 onTap: () => Navigator.of(sheetContext).pop(ReportMode.full),
               ),
@@ -318,6 +356,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Text(
                   [
+                    if (!isPro)
+                      'The Quick Summary is free; Full Reports and '
+                          'watermark-free PDFs need WorkProof Pro.',
                     if (!project.isSigned)
                       'This job is not signed yet: the report prints blank '
                           'signature lines.',

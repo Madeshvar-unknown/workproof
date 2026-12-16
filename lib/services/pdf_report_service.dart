@@ -92,6 +92,12 @@ class PdfReportService {
   static String fileName(String reportNumber, ReportMode mode) =>
       '${reportNumber}_${mode.fileSlug}.pdf';
 
+  /// The free-tier footer, or null once the job is exported with [Pro].
+  /// Kept as a pure rule so the watermark contract is testable without
+  /// decoding a compressed PDF content stream.
+  static String? watermarkFor(PdfReportData data) =>
+      data.isPro ? null : 'Generated with WorkProof';
+
   /// Renders the PDF in memory.
   Future<Uint8List> build(PdfReportData data) async {
     final businessName = _businessName(data.business);
@@ -834,27 +840,31 @@ pw.Widget _pageFooter(
   PdfReportData data, {
   required int pageNumber,
   required int pagesCount,
-}) => pw.Column(
-  children: [
-    pw.SizedBox(height: 5),
-    _rule(thickness: 0.5),
-    pw.SizedBox(height: 3),
-    pw.Row(
-      children: [
-        if (!data.isPro)
+}) {
+  final watermark = PdfReportService.watermarkFor(data);
+
+  return pw.Column(
+    children: [
+      pw.SizedBox(height: 5),
+      _rule(thickness: 0.5),
+      pw.SizedBox(height: 3),
+      pw.Row(
+        children: [
+          if (watermark != null)
+            pw.Text(
+              watermark,
+              style: pw.TextStyle(fontSize: 6, color: _muted),
+            ),
+          pw.Spacer(),
           pw.Text(
-            'Generated with WorkProof',
+            'Page $pageNumber of $pagesCount',
             style: pw.TextStyle(fontSize: 6, color: _muted),
           ),
-        pw.Spacer(),
-        pw.Text(
-          'Page $pageNumber of $pagesCount',
-          style: pw.TextStyle(fontSize: 6, color: _muted),
-        ),
-      ],
-    ),
-  ],
-);
+        ],
+      ),
+    ],
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Small helpers

@@ -163,6 +163,31 @@ void main() {
     expect(PdfReportService.fileName('WP-0001', ReportMode.full),
         'WP-0001_full.pdf');
   });
+
+  test('free exports print the watermark and Pro exports drop it', () {
+    final free = PdfReportData(
+      project: _project(signed: false),
+      photos: const [],
+      business: const BusinessProfileModel(),
+      mode: ReportMode.full,
+    );
+    final pro = PdfReportData(
+      project: _project(signed: false),
+      photos: const [],
+      business: const BusinessProfileModel(),
+      mode: ReportMode.full,
+      isPro: true,
+    );
+
+    expect(PdfReportData(
+      project: free.project,
+      photos: free.photos,
+      business: free.business,
+      mode: free.mode,
+    ).isPro, isFalse);
+    expect(PdfReportService.watermarkFor(free), 'Generated with WorkProof');
+    expect(PdfReportService.watermarkFor(pro), isNull);
+  });
 }
 
 void _expectPdf(Uint8List bytes) {
