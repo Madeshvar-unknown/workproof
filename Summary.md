@@ -70,7 +70,9 @@ flutter analyze  -> No issues found!  (19.6s)
 flutter test     -> All tests passed! (8 tests: formatters, model round-trips, dashboard smoke)
 ```
 
-**Known gap:** `flutter build apk --debug` could not run on this machine — the Gradle wrapper (9.5.0) is not cached and `services.gradle.org` is unreachable, so Gradle cannot download its distribution. `flutter analyze` + `flutter test` were used as the phase gate instead; the debug APK still needs one successful online build, and no Android device/emulator is installed for an on-device CRUD pass.
+**Debug APK:** built successfully in CI. `.github/workflows/build-apk.yml` runs `flutter pub get` → `flutter build apk --debug` on `ubuntu-latest` and uploads `workproof-debug-apk` (84.3 MB) as a workflow artifact. The workflow runs on every push to `main` and on `workflow_dispatch`.
+
+**Remaining gap:** `flutter build apk --debug` still fails on this machine - the Gradle wrapper (9.5.0) is not cached and `services.gradle.org` is unreachable, so Gradle cannot download its distribution. Use the CI artifact for device installs until that is resolved, and note that no Android device/emulator is installed for an on-device CRUD pass.
 
 **SDK note:** Flutter 3.50 deprecates `package:flutter/material.dart`, so the app imports `package:material_ui/material_ui.dart` (the official Material library, now a direct dependency). `cupertino_icons` and the stray `material_ui`-era template leftovers were removed; direct dependencies are exactly the Phase 1 set plus `material_ui`.
 
