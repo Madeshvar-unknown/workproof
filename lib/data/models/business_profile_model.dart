@@ -69,4 +69,14 @@ class BusinessProfileModel {
     logoPath: logoPath ?? this.logoPath,
     includeGpsOnPdf: includeGpsOnPdf ?? this.includeGpsOnPdf,
   );
+
+  /// The same profile with no logo. [copyWith] cannot express this because a
+  /// null argument means "keep the current logo", not "remove it".
+  BusinessProfileModel withoutLogo() => BusinessProfileModel(
+    businessName: businessName,
+    phone: phone,
+    email: email,
+    licenseNumber: licenseNumber,
+    includeGpsOnPdf: includeGpsOnPdf,
+  );
 }

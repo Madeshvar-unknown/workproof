@@ -6,6 +6,7 @@ import '../../core/constants/app_limits.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../data/models/project_model.dart';
 import '../../providers/project_providers.dart';
+import '../settings/settings_screen.dart';
 import '../workspace/workspace_screen.dart';
 import 'new_project_dialog.dart';
 
@@ -62,6 +63,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: _openSettings,
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openEditor,
@@ -198,6 +206,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
     );
   }
+
+  Future<void> _openSettings() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
 
   Future<void> _openEditor({ProjectModel? project}) async {
     final outcome = await NewProjectDialog.show(context, project: project);

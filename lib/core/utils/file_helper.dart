@@ -25,6 +25,17 @@ abstract final class FileHelper {
   static Future<Directory> brandingDirectory() async =>
       ensureDirectory(p.join((await appDirectory()).path, 'branding'));
 
+  /// `branding/business_logo.png` — one logo per device, printed on reports.
+  static Future<String> brandingLogoPath() async =>
+      p.join((await brandingDirectory()).path, 'business_logo.png');
+
+  /// `jobs/<projectId>/signature/sig_rev_<revision>.png`, the acknowledgment
+  /// captured on screen for that revision.
+  static Future<String> signatureFile(String projectId, int revision) async {
+    final directory = await projectFolder(projectId, ProjectFolder.signature);
+    return p.join(directory.path, 'sig_rev_$revision.png');
+  }
+
   static Future<Directory> jobsDirectory() async =>
       Directory(p.join((await appDirectory()).path, 'jobs'));
 

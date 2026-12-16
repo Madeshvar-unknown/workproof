@@ -94,4 +94,22 @@ void main() {
       isNot(contains(BusinessProfileModel.keyLogoPath)),
     );
   });
+
+  test('withoutLogo clears the path that copyWith cannot', () {
+    const withLogo = BusinessProfileModel(
+      businessName: 'Elm Handyman',
+      logoPath: '/branding/business_logo.png',
+    );
+
+    // A null argument means "keep", so copyWith can never remove the logo.
+    expect(withLogo.copyWith(phone: '555-0100').logoPath, withLogo.logoPath);
+
+    final cleared = withLogo.withoutLogo();
+    expect(cleared.logoPath, isNull);
+    expect(cleared.businessName, 'Elm Handyman');
+    expect(
+      cleared.toSettings(),
+      isNot(contains(BusinessProfileModel.keyLogoPath)),
+    );
+  });
 }

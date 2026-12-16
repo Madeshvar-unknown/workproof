@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/app_database.dart';
@@ -62,6 +64,25 @@ class ProjectListNotifier extends AsyncNotifier<List<ProjectModel>> {
 
   Future<void> deleteProject(String projectId) async {
     await _repository.delete(projectId);
+    await _reload();
+  }
+
+  /// Completes the job with the acknowledgment captured on screen. The PNG is
+  /// handed to the repository, which owns the revision-numbered filename.
+  Future<void> signProject({
+    required String projectId,
+    required String signerName,
+    required String? signerRole,
+    required Uint8List signaturePng,
+    required int signedAtUtc,
+  }) async {
+    await _repository.sign(
+      projectId: projectId,
+      signerName: signerName,
+      signerRole: signerRole,
+      signaturePng: signaturePng,
+      signedAtUtc: signedAtUtc,
+    );
     await _reload();
   }
 

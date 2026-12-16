@@ -15,6 +15,7 @@ import '../../providers/photo_providers.dart';
 import '../../providers/project_providers.dart';
 import '../../services/location_service.dart';
 import '../../services/photo_stamp_service.dart';
+import '../signature/signature_dialog.dart';
 import 'photo_detail_sheet.dart';
 import 'photo_grid_item.dart';
 
@@ -83,6 +84,14 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
           controller: _tabs,
           tabs: [for (final stage in PhotoStage.values) Tab(text: stage.label)],
         ),
+        actions: [
+          if (project != null && !project.isSigned)
+            IconButton(
+              tooltip: 'Client acknowledgment',
+              icon: const Icon(Icons.draw_outlined),
+              onPressed: _openSignature,
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _saving ? null : _capture,
@@ -93,7 +102,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
         top: false,
         child: Column(
           children: [
-            if (project != null && project.revisionNumber > 1)
+            if (project != null &&
+                project.revisionNumber > 1 &&
+                !project.isSigned)
               _RevisionNotice(revision: project.revisionNumber),
             if (_saving) const _SavingBar(),
             Expanded(
@@ -157,6 +168,30 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
         },
       ),
     );
+  }
+
+  /// Opens the on-glass acknowledgment. A job needs at least one photo before
+  /// the client can sign it off; the repository enforces the rest.
+  Future<void> _openSignature() async {
+    final project = _cachedProject;
+    if (project == null || project.isSigned) return;
+
+    final photos = ref.read(photoListProvider(widget.projectId)).value;
+    if (photos == null) {
+      _snack('Photos are still loading. Try again in a moment.');
+      return;
+    }
+    if (photos.isEmpty) {
+      _snack('Add at least one photo before the client acknowledgment.');
+      return;
+    }
+
+    final signed = await SignatureDialog.show(
+      context,
+      projectId: widget.projectId,
+    );
+    if (!mounted || signed != true) return;
+    _snack('Client acknowledgment saved. ${project.reportNumber} is complete.');
   }
 
   Future<void> _openPhoto(PhotoModel photo) async {

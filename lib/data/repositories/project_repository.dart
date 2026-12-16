@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
@@ -241,6 +243,70 @@ class ProjectRepository {
     } catch (error, stack) {
       // The database is already consistent; an orphaned PNG is harmless.
       debugPrint('Could not delete revoked signature: $error\n$stack');
+    }
+  }
+
+  /// Records the client acknowledgment and completes the job.
+  ///
+  /// The revision number that owns the signature is read and the PNG is written
+  /// inside one transaction, so a photo edit that revokes the acknowledgment
+  /// cannot interleave and leave `signature_path` pointing at the wrong
+  /// revision. The row update is guarded on `status = 'active'`; if it fails the
+  /// written file is deleted again, so no orphan points at a signed row.
+  Future<void> sign({
+    required String projectId,
+    required String signerName,
+    required String? signerRole,
+    required Uint8List signaturePng,
+    required int signedAtUtc,
+  }) async {
+    final db = await _database.database;
+    String? writtenPath;
+
+    try {
+      await db.transaction((txn) async {
+        final rows = await txn.query(
+          DbTables.projects,
+          columns: ['revision_number'],
+          where: 'id = ? AND status = ?',
+          whereArgs: [projectId, ProjectStatus.active.dbValue],
+          limit: 1,
+        );
+        if (rows.isEmpty) {
+          throw StateError(
+            'Job $projectId is not open for a client acknowledgment.',
+          );
+        }
+
+        final revision = (rows.first['revision_number'] as num?)?.toInt() ?? 1;
+        final path = await FileHelper.signatureFile(projectId, revision);
+        final file = File(path);
+        if (!await file.parent.exists()) {
+          await file.parent.create(recursive: true);
+        }
+        await file.writeAsBytes(signaturePng, flush: true);
+        writtenPath = path;
+
+        final updated = await txn.update(
+          DbTables.projects,
+          {
+            'status': ProjectStatus.completed.dbValue,
+            'signer_name': signerName.trim(),
+            'signer_role': _optional(signerRole),
+            'signature_path': path,
+            'signed_at_utc': signedAtUtc,
+            'updated_at_utc': signedAtUtc,
+          },
+          where: 'id = ? AND status = ?',
+          whereArgs: [projectId, ProjectStatus.active.dbValue],
+        );
+        if (updated != 1) {
+          throw StateError('Job $projectId changed while being signed.');
+        }
+      });
+    } catch (_) {
+      await FileHelper.deleteFileIfExists(writtenPath);
+      rethrow;
     }
   }
 
