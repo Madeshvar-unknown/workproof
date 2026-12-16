@@ -71,7 +71,7 @@ flutter analyze  -> No issues found!  (19.6s)
 flutter test     -> All tests passed! (8 tests: formatters, model round-trips, dashboard smoke)
 ```
 
-**Debug APK:** built successfully in CI. `.github/workflows/build-apk.yml` runs `flutter pub get` → `flutter build apk --debug` on `ubuntu-latest` and uploads `workproof-debug-apk` (84.3 MB) as a workflow artifact. The workflow runs on every push to `main` and on `workflow_dispatch`.
+**Debug APK:** built successfully in CI. `.github/workflows/build-apk.yml` runs `flutter pub get` → `flutter build apk --debug` on `ubuntu-latest` and uploads `workproof-debug-apk` (84.3 MB) as a workflow artifact. The workflow runs on every push to `main` and on `workflow_dispatch`. Each run also attaches the same APK to the rolling prerelease tag `latest-build` (`github.com/Madeshvar-unknown/workproof/releases/tag/latest-build`), which opens as a direct download on a phone without a GitHub session.
 
 **Remaining gap:** `flutter build apk --debug` still fails on this machine - the Gradle wrapper (9.5.0) is not cached and `services.gradle.org` is unreachable, so Gradle cannot download its distribution. Use the CI artifact for device installs until that is resolved, and note that no Android device/emulator is installed for an on-device CRUD pass.
 

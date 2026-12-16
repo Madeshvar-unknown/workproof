@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# The job needs to create/update the latest-build release and its APK asset.
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build debug APK
@@ -38,3 +42,15 @@ jobs:
           name: workproof-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+
+      # A workflow artifact needs a signed-in GitHub session, so it cannot be
+      # opened on a phone. The same APK is attached to a rolling prerelease
+      # here, which is a plain download link.
+      - name: Publish debug APK to the latest-build release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: Latest debug build
+          prerelease: true
+          files: build/app/outputs/flutter-apk/app-debug.apk
+          fail_on_unmatched_files: true
