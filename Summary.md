@@ -56,10 +56,10 @@ Created with `flutter create --org com.workproof.app --platforms android workpro
 
 | Area | Files |
 | :--- | :--- |
-| Core | `core/constants/app_colors.dart` (slate `#0F172A`, surface `#1E293B`, amber `#F59E0B`), `app_limits.dart`, `core/theme/app_theme.dart` (Material 3, industrial), `core/utils/date_formatter.dart`, `core/utils/file_helper.dart` |
+| Core | `core/constants/app_colors.dart` (canvas `#F7F8FA`, surface `#FFFFFF`, hairline `#E4E7EC`, safety orange `#EA580C`), `app_limits.dart`, `core/theme/app_theme.dart` (Material 3, light industrial), `core/utils/date_formatter.dart`, `core/utils/file_helper.dart` |
 | Data | `data/db/app_database.dart` (v1 schema, `PRAGMA foreign_keys = ON`), `data/models/{project,photo,business_profile}_model.dart`, `data/repositories/{project,photo,settings}_repository.dart` |
 | State | `providers/project_providers.dart` (`AsyncNotifier` job list, reloaded after each mutation) |
-| UI | `ui/dashboard/dashboard_screen.dart`, `ui/dashboard/new_project_dialog.dart` |
+| UI | `ui/dashboard/dashboard_screen.dart`, `ui/dashboard/new_project_screen.dart` |
 | Android | Manifest: only `INTERNET`, `ACCESS_FINE/COARSE_LOCATION`, `BILLING`; `allowBackup="false"`, `fullBackupContent="false"`, label `WorkProof` |
 
 Behaviour wired: `WP-0001…` report numbers from a durable counter (never reused after a delete), Active/Signed tabs with search, “X of 3 Free Jobs Used” meter, create/edit/delete with confirmation, project delete removes `jobs/<id>/`, photo delete removes original/stamped/thumb, and any edit to a signed job deletes the signature PNG, clears the signer fields, bumps `revision_number` and reverts to `active` (SnackBar: “Report modified (Rev #N)…”).

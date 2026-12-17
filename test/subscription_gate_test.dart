@@ -53,26 +53,21 @@ Future<void> _pumpDashboard(
         ),
         subscriptionProvider.overrideWith(
           () => _FakeSubscription(
-            SubscriptionState(
-              purchasedPro: isPro,
-              purchasesConfigured: true,
-            ),
+            SubscriptionState(purchasedPro: isPro, purchasesConfigured: true),
           ),
         ),
       ],
-      child: MaterialApp(theme: AppTheme.dark, home: const DashboardScreen()),
+      child: MaterialApp(theme: AppTheme.light, home: const DashboardScreen()),
     ),
   );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('a free user at the 3-job limit gets the paywall', (tester) async {
-    await _pumpDashboard(
-      tester,
-      jobs: AppLimits.freeMaxProjects,
-      isPro: false,
-    );
+  testWidgets('a free user at the 3-job limit gets the paywall', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, jobs: AppLimits.freeMaxProjects, isPro: false);
 
     expect(find.text('3 of 3 Free Jobs Used'), findsOneWidget);
 
@@ -80,10 +75,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unlock WorkProof Pro'), findsOneWidget);
-    expect(
-      find.textContaining('used all 3 free jobs'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('used all 3 free jobs'), findsOneWidget);
     // The create dialog must never open behind the paywall.
     expect(find.text('New job'), findsNothing);
   });
@@ -91,13 +83,9 @@ void main() {
   testWidgets('Pro users see the badge and can create another job', (
     tester,
   ) async {
-    await _pumpDashboard(
-      tester,
-      jobs: AppLimits.freeMaxProjects,
-      isPro: true,
-    );
+    await _pumpDashboard(tester, jobs: AppLimits.freeMaxProjects, isPro: true);
 
-    expect(find.text('WorkProof Pro'), findsOneWidget);
+    expect(find.text('PRO'), findsOneWidget);
     expect(find.textContaining('Free Jobs Used'), findsNothing);
 
     await tester.tap(find.text('New Job'));
@@ -118,7 +106,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: AppTheme.dark,
+          theme: AppTheme.light,
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(
@@ -139,7 +127,7 @@ void main() {
     expect(find.text('Unlock WorkProof Pro'), findsOneWidget);
     expect(find.text(r'$39.99'), findsOneWidget);
     expect(find.text(r'$4.99'), findsOneWidget);
-    expect(find.textContaining('Save 33%'), findsOneWidget);
+    expect(find.textContaining('SAVE 33%'), findsOneWidget);
     expect(find.text('Restore Purchases'), findsOneWidget);
 
     final restore = find.text('Restore Purchases');
@@ -148,9 +136,6 @@ void main() {
     await tester.tap(restore);
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(SubscriptionService.unavailableMessage),
-      findsOneWidget,
-    );
+    expect(find.text(SubscriptionService.unavailableMessage), findsOneWidget);
   });
 }

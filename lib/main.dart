@@ -17,7 +17,7 @@ class WorkProofApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'WorkProof',
     debugShowCheckedModeBanner: false,
-    theme: AppTheme.dark,
+    theme: AppTheme.light,
     home: const DashboardScreen(),
   );
 }

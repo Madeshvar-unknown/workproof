@@ -245,9 +245,9 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
                         ),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x40000000),
-                            blurRadius: 10,
-                            offset: Offset(0, 3),
+                            color: AppColors.shadow,
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
                           ),
                         ],
                       ),
@@ -269,7 +269,7 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
                             child: IgnorePointer(
                               child: Container(
                                 height: 1,
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.textMuted,
                               ),
                             ),
                           ),
@@ -282,7 +282,7 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   fontSize: 9.5,
                                   letterSpacing: 0.6,
-                                  color: const Color(0xFF94A3B8),
+                                  color: AppColors.textMuted,
                                 ),
                               ),
                             ),
@@ -296,16 +296,15 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
                                   Icon(
                                     Icons.edit_outlined,
                                     size: 11,
-                                    color: const Color(0xFF94A3B8),
+                                    color: AppColors.textMuted,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Use a finger or stylus',
-                                    style: theme.textTheme.labelSmall
-                                        ?.copyWith(
-                                          fontSize: 9.5,
-                                          color: const Color(0xFF94A3B8),
-                                        ),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontSize: 9.5,
+                                      color: AppColors.textMuted,
+                                    ),
                                   ),
                                 ],
                               ),

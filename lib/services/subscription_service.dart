@@ -87,7 +87,9 @@ class SubscriptionService {
     try {
       return _hasPro(await Purchases.getCustomerInfo());
     } catch (error) {
-      debugPrint('Could not read the CustomerInfo; staying on the free tier. $error');
+      debugPrint(
+        'Could not read the CustomerInfo; staying on the free tier. $error',
+      );
       return false;
     }
   }
@@ -114,9 +116,7 @@ class SubscriptionService {
     }
 
     try {
-      final result = await Purchases.purchase(
-        PurchaseParams.package(package),
-      );
+      final result = await Purchases.purchase(PurchaseParams.package(package));
       if (!_hasPro(result.customerInfo)) {
         return const PurchaseOutcome(PurchaseStatus.failed, _pendingMessage);
       }

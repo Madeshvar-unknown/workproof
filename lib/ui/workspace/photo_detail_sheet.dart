@@ -144,7 +144,7 @@ class _PhotoDetailSheetState extends ConsumerState<PhotoDetailSheet> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: AppColors.background,
+                color: AppColors.surfaceRaised,
                 border: Border.all(color: AppColors.outline),
                 borderRadius: BorderRadius.circular(AppTheme.radiusCard),
               ),
@@ -200,9 +200,7 @@ class _PhotoDetailSheetState extends ConsumerState<PhotoDetailSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.surfaceRaised,
                     border: Border.all(color: AppColors.outline),
-                    borderRadius: BorderRadius.circular(
-                      AppTheme.radiusControl,
-                    ),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

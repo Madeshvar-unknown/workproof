@@ -12,7 +12,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
-          theme: AppTheme.dark,
+          theme: AppTheme.light,
           home: const SignatureDialog(projectId: 'project-1'),
         ),
       ),

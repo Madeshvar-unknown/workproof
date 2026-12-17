@@ -18,8 +18,8 @@ enum PaywallPlan {
     title: 'Annual',
     launchPrice: r'$39.99',
     cadence: 'per year',
-    note: r'$3.33/mo · Save 33%',
-    badge: 'BEST VALUE · SAVE 33%',
+    note: r'$3.33/mo',
+    badge: 'BEST VALUE • SAVE 33%',
   ),
   monthly(
     productId: SubscriptionService.monthlyProductId,
@@ -107,9 +107,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
 
     final package = _packageFor(_selected);
     if (package == null) {
-      setState(
-        () => _message = SubscriptionService.unavailableMessage,
-      );
+      setState(() => _message = SubscriptionService.unavailableMessage);
       return;
     }
 
@@ -128,9 +126,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
       if (outcome.isPro) {
         Navigator.of(context).pop();
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('WorkProof Pro is active. Thank you!'),
-          ),
+          const SnackBar(content: Text('WorkProof Pro is active. Thank you!')),
         );
         return;
       }
@@ -188,180 +184,198 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.92,
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    height: 46,
-                    width: 46,
-                    decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.14),
-                      border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.5),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        height: 46,
+                        width: 46,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent.withValues(alpha: 0.14),
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.5),
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(
+                          Icons.workspace_premium,
+                          color: AppColors.accent,
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.workspace_premium,
-                      color: AppColors.accent,
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Unlock WorkProof Pro',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(_headline, style: theme.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      // Keeps the headline clear of the floating close button.
+                      const SizedBox(width: 40),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      border: Border.all(color: AppColors.outline),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                    ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Unlock WorkProof Pro',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
+                        const _Benefit(
+                          title: 'Unlimited jobs',
+                          detail:
+                              'Free is capped at ${AppLimits.freeMaxProjects} '
+                              'stored jobs. Pro has no limit.',
+                        ),
+                        const _Benefit(
+                          title: 'Full multi-page Job Reports',
+                          detail:
+                              'Every Before, During and After photo, not just the '
+                              'one-page summary.',
+                        ),
+                        const _Benefit(
+                          title: 'Watermark-free PDFs',
+                          detail:
+                              'Remove the "Generated with WorkProof" footer from '
+                              'every page.',
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _Benefit(
+                            title: 'Your branding on every export',
+                            detail:
+                                'Logo and business details on every report.',
+                            last: true,
                           ),
                         ),
-                        const SizedBox(height: 5),
-                        Text(_headline, style: theme.textTheme.bodySmall),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  for (final plan in PaywallPlan.values) ...[
+                    _PlanCard(
+                      plan: plan,
+                      price: _price(plan),
+                      selected: _selected == plan,
+                      enabled: !_busy,
+                      onTap: () => setState(() => _selected = plan),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (!configured)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Google Play billing is not connected in this build yet. '
+                        'Prices shown are launch prices.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  if (_message != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceRaised,
+                        border: Border.all(
+                          color: AppColors.accent.withValues(alpha: 0.6),
+                        ),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusControl,
+                        ),
+                      ),
+                      child: Text(
+                        _message!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  FilledButton(
+                    onPressed: _busy ? null : _purchase,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 54),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    child: _busy
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.onAccent,
+                            ),
+                          )
+                        : Text(
+                            'Continue with ${_selected.title} · '
+                            '${_price(_selected)}',
+                          ),
+                  ),
+                  const SizedBox(height: 2),
+                  Center(
+                    child: TextButton(
+                      onPressed: _busy ? null : _restore,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textSecondary,
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: const Text('Restore Purchases'),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Payment is handled by Google Play. Subscriptions renew '
+                    'automatically and can be cancelled in the Play Store at any '
+                    'time.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.textMuted,
+                      fontSize: 10.5,
+                      height: 1.4,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  border: Border.all(color: AppColors.outline),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                ),
-                child: Column(
-                  children: [
-                    const _Benefit(
-                      title: 'Unlimited jobs',
-                      detail:
-                          'Free is capped at ${AppLimits.freeMaxProjects} '
-                          'stored jobs. Pro has no limit.',
-                    ),
-                    const _Benefit(
-                      title: 'Full multi-page Job Reports',
-                      detail:
-                          'Every Before, During and After photo, not just the '
-                          'one-page summary.',
-                    ),
-                    const _Benefit(
-                      title: 'Watermark-free PDFs',
-                      detail:
-                          'Remove the "Generated with WorkProof" footer from '
-                          'every page.',
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _Benefit(
-                        title: 'Your branding on every export',
-                        detail: 'Logo and business details on every report.',
-                        last: true,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            Positioned(
+              top: 0,
+              right: 4,
+              child: IconButton(
+                tooltip: 'Close',
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
               ),
-              const SizedBox(height: 16),
-              for (final plan in PaywallPlan.values) ...[
-                _PlanCard(
-                  plan: plan,
-                  price: _price(plan),
-                  selected: _selected == plan,
-                  enabled: !_busy,
-                  onTap: () => setState(() => _selected = plan),
-                ),
-                const SizedBox(height: 10),
-              ],
-              if (!configured)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'Google Play billing is not connected in this build yet. '
-                    'Prices shown are launch prices.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-              if (_message != null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
-                    border: Border.all(
-                      color: AppColors.accent.withValues(alpha: 0.6),
-                    ),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-                  ),
-                  child: Text(
-                    _message!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-              FilledButton(
-                onPressed: _busy ? null : _purchase,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 54),
-                  textStyle: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                child: _busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.onAccent,
-                        ),
-                      )
-                    : Text(
-                        'Continue with ${_selected.title} · '
-                        '${_price(_selected)}',
-                      ),
-              ),
-              const SizedBox(height: 2),
-              Center(
-                child: TextButton(
-                  onPressed: _busy ? null : _restore,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textSecondary,
-                    textStyle: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  child: const Text('Restore Purchases'),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Payment is handled by Google Play. Subscriptions renew '
-                'automatically and can be cancelled in the Play Store at any '
-                'time.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.textMuted,
-                  fontSize: 10.5,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -369,7 +383,11 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
 }
 
 class _Benefit extends StatelessWidget {
-  const _Benefit({required this.title, required this.detail, this.last = false});
+  const _Benefit({
+    required this.title,
+    required this.detail,
+    this.last = false,
+  });
 
   final String title;
   final String detail;
@@ -383,9 +401,7 @@ class _Benefit extends StatelessWidget {
       decoration: last
           ? null
           : const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.outline),
-              ),
+              border: Border(bottom: BorderSide(color: AppColors.outline)),
             ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

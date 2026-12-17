@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 
-/// Material 3 theme: near-black canvas, amber accent for primary actions,
-/// hairline borders and steady corner radii — an industrial tool rather than a
-/// lifestyle app.
+/// Material 3 theme: light neutral canvas, hairline borders, and one safety
+/// orange accent reserved for primary actions and active states — an industrial
+/// field tool rather than a lifestyle app.
 abstract final class AppTheme {
   /// Horizontal screen gutter. Every screen uses it so edges line up.
   static const double screenPadding = 16;
@@ -16,20 +16,28 @@ abstract final class AppTheme {
   static const double radiusCard = 16;
 
   /// Corner radius of buttons, inputs and chips.
-  static const double radiusControl = 14;
+  static const double radiusControl = 12;
+
+  /// Height of the compact controls on the job list: search field, filter tabs.
+  static const double controlHeight = 44;
+
+  /// Minimum tap target for filled and outlined buttons.
+  static const double buttonHeight = 48;
 
   /// Every number the user compares — `WP-0001`, dates, counts, prices — is set
   /// in tabular figures so a list never shifts by a digit.
-  static const List<FontFeature> tabularFigures = [FontFeature.tabularFigures()];
+  static const List<FontFeature> tabularFigures = [
+    FontFeature.tabularFigures(),
+  ];
 
-  static ThemeData get dark {
-    const scheme = ColorScheme.dark(
+  static ThemeData get light {
+    const scheme = ColorScheme.light(
       primary: AppColors.accent,
       onPrimary: AppColors.onAccent,
-      primaryContainer: AppColors.accent,
-      onPrimaryContainer: AppColors.onAccent,
+      primaryContainer: AppColors.accentTint,
+      onPrimaryContainer: AppColors.accent,
       secondary: AppColors.success,
-      onSecondary: AppColors.onAccent,
+      onSecondary: Colors.white,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       onSurfaceVariant: AppColors.textSecondary,
@@ -42,7 +50,7 @@ abstract final class AppTheme {
 
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       splashFactory: InkSparkle.splashFactory,
@@ -142,28 +150,33 @@ abstract final class AppTheme {
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        modalBarrierColor: Color(0xB3000000),
+        modalBarrierColor: Color(0x8A000000),
         dragHandleColor: AppColors.textMuted,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
+      // Fields are filled, not outlined: one quiet inset inside a card, never a
+      // bordered box inside a bordered box. Focus is the only visible border.
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: AppColors.surfaceRaised,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
+          horizontal: 14,
+          vertical: 12,
         ),
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         floatingLabelStyle: const TextStyle(color: AppColors.accent),
-        helperStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11.5),
-        border: _inputBorder(AppColors.outline),
-        enabledBorder: _inputBorder(AppColors.outline),
-        focusedBorder: _inputBorder(AppColors.accent),
-        errorBorder: _inputBorder(AppColors.danger),
-        focusedErrorBorder: _inputBorder(AppColors.danger),
+        helperStyle: const TextStyle(
+          color: AppColors.textMuted,
+          fontSize: 11.5,
+        ),
+        border: _inputBorder(Colors.transparent, width: 1),
+        enabledBorder: _inputBorder(Colors.transparent, width: 1),
+        focusedBorder: _inputBorder(AppColors.accent, width: 1.5),
+        errorBorder: _inputBorder(AppColors.danger, width: 1),
+        focusedErrorBorder: _inputBorder(AppColors.danger, width: 1.5),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -171,7 +184,7 @@ abstract final class AppTheme {
           foregroundColor: AppColors.onAccent,
           disabledBackgroundColor: AppColors.surfaceRaised,
           disabledForegroundColor: AppColors.textMuted,
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(0, buttonHeight),
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -185,7 +198,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(0, buttonHeight),
           side: const BorderSide(color: AppColors.outline),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
@@ -203,8 +216,10 @@ abstract final class AppTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.onAccent,
-        elevation: 0,
-        highlightElevation: 0,
+        elevation: 2,
+        focusElevation: 2,
+        hoverElevation: 4,
+        highlightElevation: 4,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(radiusCard)),
         ),
@@ -224,7 +239,7 @@ abstract final class AppTheme {
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: AppColors.surfaceRaised,
         selectedColor: AppColors.accent,
-        side: const BorderSide(color: AppColors.outline),
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusControl),
         ),
@@ -242,7 +257,7 @@ abstract final class AppTheme {
         space: 1,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: AppColors.surfaceRaised,
+        color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusControl),
@@ -251,19 +266,20 @@ abstract final class AppTheme {
         textStyle: textTheme.bodyMedium,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceRaised,
-        contentTextStyle: textTheme.bodyMedium,
-        actionTextColor: AppColors.accent,
+        backgroundColor: AppColors.textPrimary,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.surface,
+        ),
+        actionTextColor: AppColors.accentTint,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusControl),
-          side: const BorderSide(color: AppColors.outline),
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.accent,
-        linearTrackColor: AppColors.surfaceRaised,
-        circularTrackColor: AppColors.surfaceRaised,
+        linearTrackColor: AppColors.outline,
+        circularTrackColor: AppColors.outline,
       ),
       tabBarTheme: const TabBarThemeData(
         labelColor: AppColors.accent,
@@ -283,24 +299,24 @@ abstract final class AppTheme {
       ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: AppColors.accent,
-        selectionColor: Color(0x66F59E0B),
+        selectionColor: Color(0x40EA580C),
         selectionHandleColor: AppColors.accent,
       ),
       tooltipTheme: const TooltipThemeData(
         decoration: BoxDecoration(
-          color: AppColors.surfaceRaised,
+          color: AppColors.textPrimary,
           borderRadius: BorderRadius.all(Radius.circular(8)),
-          border: Border.fromBorderSide(BorderSide(color: AppColors.outline)),
         ),
-        textStyle: TextStyle(fontSize: 12, color: AppColors.textPrimary),
+        textStyle: TextStyle(fontSize: 12, color: AppColors.surface),
       ),
     );
   }
 
-  static OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(radiusControl),
-    borderSide: BorderSide(color: color),
-  );
+  static OutlineInputBorder _inputBorder(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(radiusControl),
+        borderSide: BorderSide(color: color, width: width),
+      );
 
   static TextTheme _tabularFigures(TextTheme theme) => TextTheme(
     displayLarge: theme.displayLarge?.copyWith(fontFeatures: tabularFigures),

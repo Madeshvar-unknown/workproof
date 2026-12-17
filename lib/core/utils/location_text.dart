@@ -7,7 +7,11 @@ import '../constants/app_limits.dart';
 /// them "device-reported location", never certified coordinates.
 abstract final class LocationText {
   /// `34.0522 N, 118.2437 W (+/- 8m)` — accuracy is omitted when unknown.
-  static String coordinates(double latitude, double longitude, {double? accuracyM}) {
+  static String coordinates(
+    double latitude,
+    double longitude, {
+    double? accuracyM,
+  }) {
     final lat =
         '${latitude.abs().toStringAsFixed(AppLimits.coordinateDecimals)} '
         '${latitude < 0 ? 'S' : 'N'}';

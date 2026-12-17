@@ -248,8 +248,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
     }
 
     final business =
-        ref.read(businessProfileProvider).value ??
-        BusinessProfileModel.empty;
+        ref.read(businessProfileProvider).value ?? BusinessProfileModel.empty;
 
     setState(() => _exporting = true);
     try {
@@ -270,7 +269,8 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
           files: [XFile(file.path, mimeType: 'application/pdf')],
           title: '${project.reportNumber} · ${project.name}',
           subject: '${project.reportNumber} · ${project.name}',
-          text: '${mode.label} for ${project.reportNumber} (${project.clientName}).',
+          text:
+              '${mode.label} for ${project.reportNumber} (${project.clientName}).',
         ),
       );
       if (!mounted) return;
@@ -292,8 +292,8 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
     required bool isPro,
   }) {
     final starred = quickReportPhotos(photos).length;
-    final gpsNote = ref.read(businessProfileProvider).value?.includeGpsOnPdf ??
-        true;
+    final gpsNote =
+        ref.read(businessProfileProvider).value?.includeGpsOnPdf ?? true;
     return showModalBottomSheet<ReportMode>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -312,10 +312,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                   children: [
                     Text('Export report', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text(
-                      project.reportLabel,
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    Text(project.reportLabel, style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -791,11 +788,10 @@ class _StageTabs extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
+      height: AppTheme.controlHeight,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.outline),
+        color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       ),
       child: TabBar(
@@ -824,7 +820,7 @@ class _StageTabs extends StatelessWidget {
         tabs: [
           for (final stage in PhotoStage.values)
             Tab(
-              height: 40,
+              height: AppTheme.controlHeight - 6,
               child: _StageTabLabel(
                 label: stage.label.toUpperCase(),
                 count: counts[stage] ?? 0,
@@ -844,7 +840,10 @@ class _StageTabLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final countColor = count == 0 ? AppColors.textMuted : Colors.white;
+    // TabBar resolves the selected/unselected label color into the ambient
+    // text style, so the count pill inherits the same ink either way.
+    final color =
+        DefaultTextStyle.of(context).style.color ?? AppColors.textMuted;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -855,7 +854,7 @@ class _StageTabLabel extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 18),
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.3),
+            color: color.withValues(alpha: 0.18),
             borderRadius: BorderRadius.circular(7),
           ),
           alignment: Alignment.center,
@@ -866,7 +865,7 @@ class _StageTabLabel extends StatelessWidget {
               fontSize: 9.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.2,
-              color: countColor,
+              color: color,
             ),
           ),
         ),
@@ -903,7 +902,7 @@ class _ActionDock extends StatelessWidget {
           12,
         ),
         decoration: const BoxDecoration(
-          color: AppColors.background,
+          color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.outline)),
         ),
         child: Row(
@@ -912,9 +911,7 @@ class _ActionDock extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: busy ? null : (signed ? onExport : onSignOff),
                 icon: Icon(
-                  signed
-                      ? Icons.picture_as_pdf_outlined
-                      : Icons.draw_outlined,
+                  signed ? Icons.picture_as_pdf_outlined : Icons.draw_outlined,
                   size: 18,
                 ),
                 label: Text(signed ? 'Export PDF' : 'Sign Off'),

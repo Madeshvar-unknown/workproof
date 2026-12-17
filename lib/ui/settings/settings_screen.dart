@@ -87,7 +87,7 @@ class CompanyLogoPreview extends StatelessWidget {
       errorBuilder: (_, _, _) => const Center(
         child: Text(
           'Logo file is missing',
-          style: TextStyle(fontSize: 10, color: AppColors.background),
+          style: TextStyle(fontSize: 10, color: AppColors.textMuted),
         ),
       ),
     ),
@@ -234,224 +234,129 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final logoPath = widget.profile.logoPath;
 
-    return Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.screenPadding,
-          10,
-          AppTheme.screenPadding,
-          40,
-        ),
-        children: [
-          const _SectionHeader(
-            icon: Icons.business_center_outlined,
-            title: 'BUSINESS PROFILE',
-            detail:
-                'Printed in the report header, next to the timestamped job '
-                'photos and the client acknowledgment.',
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _field(
-                    _businessName,
-                    label: 'Business name',
-                    hint: 'Elm Handyman Services',
-                    required: true,
-                    capitalization: TextCapitalization.words,
-                  ),
-                  _field(
-                    _phone,
-                    label: 'Phone',
-                    hint: 'Optional',
-                    keyboardType: TextInputType.phone,
-                    capitalization: TextCapitalization.none,
-                  ),
-                  _field(
-                    _email,
-                    label: 'Email',
-                    hint: 'Optional',
-                    keyboardType: TextInputType.emailAddress,
-                    capitalization: TextCapitalization.none,
-                    validator: (value) {
-                      final text = value?.trim() ?? '';
-                      if (text.isEmpty) return null;
-                      return text.contains('@')
-                          ? null
-                          : 'Enter a valid email address';
-                    },
-                  ),
-                  _field(
-                    _license,
-                    label: 'License / registration number',
-                    hint: 'Optional — printed under the business name',
-                    capitalization: TextCapitalization.characters,
-                    isLast: true,
-                  ),
-                ],
+    return Column(
+      children: [
+        Expanded(
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.screenPadding,
+                10,
+                AppTheme.screenPadding,
+                24,
               ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (logoPath != null)
-                    CompanyLogoPreview(path: logoPath)
-                  else
-                    const _LogoPlaceholder(),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Company logo',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'One image, used on every report. PNG or JPEG.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: _busy ? null : _pickLogo,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 40),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                              ),
-                              icon: _logoBusy
-                                  ? const SizedBox(
-                                      height: 16,
-                                      width: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.image_outlined,
-                                      size: 17,
-                                    ),
-                              label: Text(
-                                logoPath == null ? 'Choose logo' : 'Change',
-                              ),
-                            ),
-                            if (logoPath != null)
-                              TextButton(
-                                onPressed: _busy ? null : _clearLogo,
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.danger,
-                                  minimumSize: const Size(0, 40),
-                                  textStyle: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                child: const Text('Remove'),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          const _SectionHeader(
-            icon: Icons.picture_as_pdf_outlined,
-            title: 'PDF PREFERENCES',
-            detail:
-                'What the generated Job Report prints about where the work '
-                'happened.',
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: SwitchListTile(
-              value: widget.profile.includeGpsOnPdf,
-              onChanged: _busy ? null : _setIncludeGps,
-              activeThumbColor: AppColors.accent,
-              secondary: const Icon(Icons.my_location, size: 20),
-              title: const Text('Include exact GPS on PDF'),
-              subtitle: const Text(
-                'On by default. The report prints the device-reported '
-                'coordinates; when off, only the address is printed.',
-              ),
-            ),
-          ),
-          if (kDebugMode) ...[
-            const SizedBox(height: 22),
-            const _SectionHeader(
-              icon: Icons.science_outlined,
-              title: 'DEVELOPER',
-              detail: 'Debug builds only. Never shipped to the Play Store.',
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: SwitchListTile(
-                value:
-                    ref.watch(subscriptionProvider).value?.debugOverride ??
-                    false,
-                onChanged: (value) => ref
-                    .read(subscriptionProvider.notifier)
-                    .setDebugPro(value),
-                activeThumbColor: AppColors.accent,
-                secondary: const Icon(Icons.science_outlined, size: 20),
-                title: const Text('Demo Pro entitlement'),
-                subtitle: const Text(
-                  'Debug builds only. Unlocks unlimited jobs, Full Reports and '
-                  'watermark-free PDFs without a Play Store purchase.',
+              children: [
+                const _SectionHeader(
+                  icon: Icons.business_center_outlined,
+                  title: 'BUSINESS PROFILE',
+                  detail:
+                      'Printed in the report header, next to the timestamped job '
+                      'photos and the client acknowledgment.',
                 ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 22),
-          FilledButton(
-            onPressed: _busy ? null : _save,
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-            child: _saving
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.onAccent,
+                const SizedBox(height: 12),
+                _field(
+                  _businessName,
+                  label: 'Business name',
+                  hint: 'Elm Handyman Services',
+                  required: true,
+                  capitalization: TextCapitalization.words,
+                ),
+                _field(
+                  _phone,
+                  label: 'Phone',
+                  hint: 'Optional',
+                  keyboardType: TextInputType.phone,
+                  capitalization: TextCapitalization.none,
+                ),
+                _field(
+                  _email,
+                  label: 'Email',
+                  hint: 'Optional',
+                  keyboardType: TextInputType.emailAddress,
+                  capitalization: TextCapitalization.none,
+                  validator: (value) {
+                    final text = value?.trim() ?? '';
+                    if (text.isEmpty) return null;
+                    return text.contains('@')
+                        ? null
+                        : 'Enter a valid email address';
+                  },
+                ),
+                _field(
+                  _license,
+                  label: 'License / registration number',
+                  hint: 'Optional — printed under the business name',
+                  capitalization: TextCapitalization.characters,
+                  isLast: true,
+                ),
+                const SizedBox(height: 18),
+                _LogoUploadArea(
+                  logoPath: logoPath,
+                  busy: _logoBusy,
+                  onPick: _busy ? null : _pickLogo,
+                  onClear: _busy ? null : _clearLogo,
+                ),
+                const SizedBox(height: 22),
+                const _SectionHeader(
+                  icon: Icons.picture_as_pdf_outlined,
+                  title: 'PDF PREFERENCES',
+                  detail:
+                      'What the generated Job Report prints about where the work '
+                      'happened.',
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: SwitchListTile(
+                    value: widget.profile.includeGpsOnPdf,
+                    onChanged: _busy ? null : _setIncludeGps,
+                    activeThumbColor: AppColors.accent,
+                    secondary: const Icon(Icons.my_location, size: 20),
+                    title: const Text('Include exact GPS on PDF'),
+                    subtitle: const Text(
+                      'On by default. The report prints the device-reported '
+                      'coordinates; when off, only the address is printed.',
                     ),
-                  )
-                : const Text('Save settings'),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.danger,
-              ),
+                  ),
+                ),
+                if (kDebugMode) ...[
+                  const SizedBox(height: 22),
+                  const _SectionHeader(
+                    icon: Icons.science_outlined,
+                    title: 'DEVELOPER',
+                    detail:
+                        'Debug builds only. Never shipped to the Play Store.',
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: SwitchListTile(
+                      value:
+                          ref
+                              .watch(subscriptionProvider)
+                              .value
+                              ?.debugOverride ??
+                          false,
+                      onChanged: (value) => ref
+                          .read(subscriptionProvider.notifier)
+                          .setDebugPro(value),
+                      activeThumbColor: AppColors.accent,
+                      secondary: const Icon(Icons.science_outlined, size: 20),
+                      title: const Text('Demo Pro entitlement'),
+                      subtitle: const Text(
+                        'Debug builds only. Unlocks unlimited jobs, Full Reports and '
+                        'watermark-free PDFs without a Play Store purchase.',
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
-        ],
-      ),
+          ),
+        ),
+        _SaveBar(saving: _saving, error: _error, onSave: _busy ? null : _save),
+      ],
     );
   }
 
@@ -526,35 +431,228 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// Empty logo slot, sized like [CompanyLogoPreview] so the card never jumps
-/// when a logo is picked.
-class _LogoPlaceholder extends StatelessWidget {
-  const _LogoPlaceholder();
+/// One dashed drop target: the preview and the "choose logo" affordance are the
+/// same control, so the screen never asks the user to look in two places.
+class _LogoUploadArea extends StatelessWidget {
+  const _LogoUploadArea({
+    required this.logoPath,
+    required this.busy,
+    required this.onPick,
+    required this.onClear,
+  });
+
+  final String? logoPath;
+  final bool busy;
+  final VoidCallback? onPick;
+  final VoidCallback? onClear;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 96,
-    width: 108,
-    decoration: BoxDecoration(
-      color: AppColors.surfaceRaised,
-      border: Border.all(color: AppColors.outline),
-      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-    ),
-    child: const Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.business_outlined, size: 24, color: AppColors.textMuted),
-        SizedBox(height: 6),
-        Text(
-          'NO LOGO',
-          style: TextStyle(
-            fontSize: 8.5,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.8,
-            color: AppColors.textMuted,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final path = logoPath;
+
+    return Semantics(
+      button: true,
+      label: path == null ? 'Choose company logo' : 'Change company logo',
+      child: GestureDetector(
+        onTap: onPick,
+        child: CustomPaint(
+          foregroundPainter: const _DashedBorderPainter(
+            color: AppColors.outline,
+            radius: AppTheme.radiusControl,
+          ),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            ),
+            child: Row(
+              children: [
+                if (path == null)
+                  Container(
+                    height: 96,
+                    width: 108,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceRaised,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.add_a_photo_outlined,
+                          size: 24,
+                          color: AppColors.textMuted,
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          'NO LOGO',
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  CompanyLogoPreview(path: path),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Company logo', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 3),
+                      Text(
+                        'PNG or JPEG · printed on every report.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          if (busy)
+                            const SizedBox(
+                              height: 14,
+                              width: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            const Icon(
+                              Icons.image_outlined,
+                              size: 16,
+                              color: AppColors.accent,
+                            ),
+                          const SizedBox(width: 6),
+                          Text(
+                            path == null ? 'Choose logo' : 'Change logo',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontSize: 12.5,
+                              color: AppColors.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (path != null)
+                  IconButton(
+                    tooltip: 'Remove logo',
+                    onPressed: onClear,
+                    iconSize: 18,
+                    color: AppColors.textMuted,
+                    icon: const Icon(Icons.close),
+                  ),
+              ],
+            ),
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+/// Rounded dashed hairline. Drawn in the foreground so the container fill
+/// cannot paint over the inside half of the stroke.
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  static const double _dash = 5;
+  static const double _gap = 4;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0.5, 0.5, size.width - 1, size.height - 1),
+          Radius.circular(radius),
+        ),
+      );
+    for (final metric in path.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += _dash + _gap) {
+        canvas.drawPath(metric.extractPath(start, start + _dash), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
+}
+
+/// Pinned save action, so "Save settings" is reachable without scrolling.
+class _SaveBar extends StatelessWidget {
+  const _SaveBar({
+    required this.saving,
+    required this.error,
+    required this.onSave,
+  });
+
+  final bool saving;
+  final String? error;
+  final VoidCallback? onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.outline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.screenPadding,
+            10,
+            AppTheme.screenPadding,
+            10,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (error != null) ...[
+                Text(
+                  error!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.danger,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              FilledButton(
+                onPressed: onSave,
+                child: saving
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.onAccent,
+                        ),
+                      )
+                    : const Text('Save settings'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

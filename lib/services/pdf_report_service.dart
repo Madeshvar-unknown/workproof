@@ -18,7 +18,11 @@ import '../data/models/project_model.dart';
 /// [fileSlug] is part of the on-disk name: `WP-0001_quick.pdf`,
 /// `WP-0001_full.pdf`.
 enum ReportMode {
-  quick('quick', 'Quick Summary', '1-page summary with up to 4 highlight photos'),
+  quick(
+    'quick',
+    'Quick Summary',
+    '1-page summary with up to 4 highlight photos',
+  ),
   full('full', 'Full Report', 'Every Before, During and After photo');
 
   const ReportMode(this.fileSlug, this.label, this.description);
@@ -113,9 +117,7 @@ class PdfReportService {
     );
 
     document.addPage(
-      data.mode == ReportMode.quick
-          ? _quickPage(data)
-          : _fullReport(data),
+      data.mode == ReportMode.quick ? _quickPage(data) : _fullReport(data),
     );
 
     return document.save();
@@ -240,9 +242,8 @@ pw.MultiPage _fullReport(PdfReportData data) => pw.MultiPage(
   pageFormat: PdfPageFormat.a4,
   margin: const pw.EdgeInsets.fromLTRB(30, 30, 30, 22),
   maxPages: 40,
-  header: (context) => context.pageNumber == 1
-      ? pw.SizedBox()
-      : _runningHeader(data),
+  header: (context) =>
+      context.pageNumber == 1 ? pw.SizedBox() : _runningHeader(data),
   footer: (context) => _pageFooter(
     data,
     pageNumber: context.pageNumber,
@@ -405,7 +406,10 @@ pw.Widget _details(PdfReportData data) {
         pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Expanded(flex: 3, child: _field('SITE ADDRESS', project.address)),
+            pw.Expanded(
+              flex: 3,
+              child: _field('SITE ADDRESS', project.address),
+            ),
             pw.Expanded(
               flex: 2,
               child: _field(
@@ -510,12 +514,7 @@ pw.Widget _quickPhotoGrid(List<PhotoModel> photos, PdfReportData data) {
   }
 
   return pw.Column(
-    children: _photoRows(
-      photos,
-      data,
-      imageHeight: 92,
-      dense: true,
-    ),
+    children: _photoRows(photos, data, imageHeight: 92, dense: true),
   );
 }
 
@@ -524,9 +523,8 @@ List<pw.Widget> _stageSections(PdfReportData data) {
   final widgets = <pw.Widget>[];
 
   for (final stage in PhotoStage.values) {
-    final photos =
-        data.photos.where((photo) => photo.stage == stage).toList()
-          ..sort(_chronological);
+    final photos = data.photos.where((photo) => photo.stage == stage).toList()
+      ..sort(_chronological);
     if (photos.isEmpty) continue;
 
     widgets
@@ -851,10 +849,7 @@ pw.Widget _pageFooter(
       pw.Row(
         children: [
           if (watermark != null)
-            pw.Text(
-              watermark,
-              style: pw.TextStyle(fontSize: 6, color: _muted),
-            ),
+            pw.Text(watermark, style: pw.TextStyle(fontSize: 6, color: _muted)),
           pw.Spacer(),
           pw.Text(
             'Page $pageNumber of $pagesCount',

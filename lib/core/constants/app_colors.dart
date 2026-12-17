@@ -2,43 +2,55 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/photo_model.dart';
 
-/// Industrial, high-contrast dark palette.
+/// Neutral field-service palette: a light canvas, white cards, hairline borders
+/// and one industrial accent reserved for primary actions and active states.
 ///
-/// Every color the app paints is defined here so the theme, the PDF preview and
-/// the photo stage badges cannot drift apart.
+/// Every color the app paints is defined here so the theme, the sheets and the
+/// photo stage badges cannot drift apart.
 abstract final class AppColors {
-  /// App canvas — near-black steel.
-  static const Color background = Color(0xFF0F141A);
+  /// App canvas — crisp neutral, no blue cast.
+  static const Color background = Color(0xFFF7F8FA);
 
-  /// Cards, sheets and list surfaces.
-  static const Color surface = Color(0xFF18202A);
+  /// Cards, sheets and the app bar surface.
+  static const Color surface = Color(0xFFFFFFFF);
 
-  /// Raised surfaces: dialogs, menus, text fields.
-  static const Color surfaceRaised = Color(0xFF202A36);
+  /// Inset fills: text fields, chips, quiet panels.
+  static const Color surfaceRaised = Color(0xFFF1F3F5);
 
-  /// Hairlines and borders.
-  static const Color outline = Color(0xFF263240);
+  /// Hairlines and borders. One pixel, never a nested box.
+  static const Color outline = Color(0xFFE4E7EC);
 
-  /// Primary industrial accent — safety amber. Primary CTAs and active states
-  /// only.
-  static const Color accent = Color(0xFFF59E0B);
+  /// Primary industrial accent — safety orange. Primary CTAs, active
+  /// indicators and the report number only.
+  static const Color accent = Color(0xFFEA580C);
 
   /// Text/icon color that sits on top of [accent].
-  static const Color onAccent = Color(0xFF0F141A);
+  static const Color onAccent = Color(0xFFFFFFFF);
 
-  static const Color textPrimary = Color(0xFFF1F5F9);
-  static const Color textSecondary = Color(0xFF94A3B8);
-  static const Color textMuted = Color(0xFF64748B);
+  /// Pale accent wash for tints and revision notices.
+  static const Color accentTint = Color(0xFFFDEEE4);
 
-  /// Signed / verified states — emerald.
-  static const Color success = Color(0xFF10B981);
-  static const Color danger = Color(0xFFEF4444);
-  static const Color info = Color(0xFF38BDF8);
+  static const Color textPrimary = Color(0xFF18181B);
+  static const Color textSecondary = Color(0xFF52525B);
+  static const Color textMuted = Color(0xFF71717A);
+
+  /// Signed / verified states — deep emerald so it reads on white.
+  static const Color success = Color(0xFF047857);
+  static const Color successTint = Color(0xFFE6F5EF);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color dangerTint = Color(0xFFFDECEC);
+  static const Color info = Color(0xFF2563EB);
+
+  /// Ink for the client signature: dark enough to scan, never the canvas.
+  static const Color ink = Color(0xFF111827);
+
+  /// Soft card lift, used instead of a second border.
+  static const Color shadow = Color(0x14101828);
 
   /// Before / During / After stage badges.
-  static const Color stageBefore = Color(0xFFF59E0B);
-  static const Color stageDuring = Color(0xFF38BDF8);
-  static const Color stageAfter = Color(0xFF10B981);
+  static const Color stageBefore = Color(0xFFEA580C);
+  static const Color stageDuring = Color(0xFF2563EB);
+  static const Color stageAfter = Color(0xFF047857);
 
   /// Badge color for a photo's Before/During/After stage.
   static Color forStage(PhotoStage stage) => switch (stage) {

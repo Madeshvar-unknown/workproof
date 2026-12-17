@@ -26,9 +26,7 @@ void main() {
 
   test('quick summary renders a PDF for a signed job with a logo', () async {
     final logo = await _writeImage(p.join(temp.path, 'logo.png'));
-    final signature = await _writeSignature(
-      p.join(temp.path, 'sig_rev_2.png'),
-    );
+    final signature = await _writeSignature(p.join(temp.path, 'sig_rev_2.png'));
     final before = await _writePhoto(p.join(temp.path, 'before.jpg'));
     final after = await _writePhoto(p.join(temp.path, 'after.jpg'));
 
@@ -92,27 +90,31 @@ void main() {
     _expectPdf(bytes);
   });
 
-  test('quickReportPhotos keeps only starred photos, oldest first, max four',
-      () {
-    final photos = [
-      for (var index = 0; index < 6; index++)
-        _photo(
-          id: 'photo-$index',
-          stage: PhotoStage.values[index % PhotoStage.values.length],
-          path: 'photo-$index.jpg',
-          minutes: 50 - index,
-          starred: index != 2,
-        ),
-    ];
+  test(
+    'quickReportPhotos keeps only starred photos, oldest first, max four',
+    () {
+      final photos = [
+        for (var index = 0; index < 6; index++)
+          _photo(
+            id: 'photo-$index',
+            stage: PhotoStage.values[index % PhotoStage.values.length],
+            path: 'photo-$index.jpg',
+            minutes: 50 - index,
+            starred: index != 2,
+          ),
+      ];
 
-    final selected = quickReportPhotos(photos);
+      final selected = quickReportPhotos(photos);
 
-    expect(selected, hasLength(4));
-    expect(
-      selected.map((photo) => photo.id),
-      ['photo-5', 'photo-4', 'photo-3', 'photo-1'],
-    );
-  });
+      expect(selected, hasLength(4));
+      expect(selected.map((photo) => photo.id), [
+        'photo-5',
+        'photo-4',
+        'photo-3',
+        'photo-1',
+      ]);
+    },
+  );
 
   test('unstarred photos never reach the quick summary', () {
     final photos = [
@@ -158,10 +160,14 @@ void main() {
   });
 
   test('report file names are stable per report number and mode', () {
-    expect(PdfReportService.fileName('WP-0001', ReportMode.quick),
-        'WP-0001_quick.pdf');
-    expect(PdfReportService.fileName('WP-0001', ReportMode.full),
-        'WP-0001_full.pdf');
+    expect(
+      PdfReportService.fileName('WP-0001', ReportMode.quick),
+      'WP-0001_quick.pdf',
+    );
+    expect(
+      PdfReportService.fileName('WP-0001', ReportMode.full),
+      'WP-0001_full.pdf',
+    );
   });
 
   test('free exports print the watermark and Pro exports drop it', () {
@@ -179,12 +185,15 @@ void main() {
       isPro: true,
     );
 
-    expect(PdfReportData(
-      project: free.project,
-      photos: free.photos,
-      business: free.business,
-      mode: free.mode,
-    ).isPro, isFalse);
+    expect(
+      PdfReportData(
+        project: free.project,
+        photos: free.photos,
+        business: free.business,
+        mode: free.mode,
+      ).isPro,
+      isFalse,
+    );
     expect(PdfReportService.watermarkFor(free), 'Generated with WorkProof');
     expect(PdfReportService.watermarkFor(pro), isNull);
   });
@@ -243,13 +252,7 @@ PhotoModel _photo({
   originalPath: path,
   stampedPath: path,
   thumbPath: path,
-  capturedAtUtc: DateTime.utc(
-    2026,
-    10,
-    24,
-    17,
-    minutes,
-  ).millisecondsSinceEpoch,
+  capturedAtUtc: DateTime.utc(2026, 10, 24, 17, minutes).millisecondsSinceEpoch,
   timezoneOffsetMinutes: -300,
   latitude: latitude,
   longitude: longitude,

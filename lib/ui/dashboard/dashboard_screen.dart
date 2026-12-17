@@ -11,7 +11,7 @@ import '../../providers/subscription_providers.dart';
 import '../paywall/paywall_sheet.dart';
 import '../settings/settings_screen.dart';
 import '../workspace/workspace_screen.dart';
-import 'new_project_dialog.dart';
+import 'new_project_screen.dart';
 
 /// Dashboard list filter.
 enum _JobFilter {
@@ -91,11 +91,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openEditor,
-        icon: const Icon(Icons.add_a_photo_outlined),
-        label: const Text('New Job'),
-      ),
+      // The empty state already offers "Create your first job", so the FAB is
+      // only shown once there is something to add to — or when the list failed
+      // to load and the empty state cannot speak for the account.
+      floatingActionButton: projectsAsync.hasValue && projects.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _openEditor,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: const Text('New Job'),
+            ),
       body: SafeArea(
         top: false,
         child: Column(
@@ -107,23 +112,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 AppTheme.screenPadding,
                 0,
               ),
-              child: TextField(
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Search jobs, clients, WP-0001',
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          icon: const Icon(Icons.close, size: 18),
-                          onPressed: () {
-                            _search.clear();
-                            setState(() {});
-                          },
-                        ),
+              child: SizedBox(
+                height: AppTheme.controlHeight,
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search jobs, clients, WP-0001',
+                    contentPadding: EdgeInsets.zero,
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 42,
+                      minHeight: 42,
+                    ),
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: 42,
+                      minHeight: 42,
+                    ),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close, size: 18),
+                            padding: EdgeInsets.zero,
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(32, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() {});
+                            },
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -143,10 +165,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 onChanged: (filter) => setState(() => _filter = filter),
               ),
             ),
-            if (projectsAsync.hasValue)
-              _UsageMeter(
+            // Pro users see their plan in the header chip; free users only get a
+            // banner once they are one job away from the limit.
+            if (projectsAsync.hasValue &&
+                !isPro &&
+                projects.length >= AppLimits.freeMaxProjects - 1)
+              _FreeUsageNotice(
                 used: projects.length,
-                isPro: isPro,
+                limit: AppLimits.freeMaxProjects,
                 onUpgrade: _openPaywall,
               ),
             Expanded(child: _body(projectsAsync, projects)),
@@ -265,7 +291,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       }
     }
 
-    final outcome = await NewProjectDialog.show(context, project: project);
+    final outcome = await NewProjectScreen.show(context, project: project);
     if (outcome == null || !mounted) return;
 
     final revision = outcome.revokedRevision;
@@ -328,130 +354,81 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-class _UsageMeter extends StatelessWidget {
-  const _UsageMeter({
+/// Compact free-tier warning that appears only when the next job is the last
+/// one (or it is already used). The large always-on meter is gone; the header
+/// chip carries the standing `n/3 FREE` state.
+class _FreeUsageNotice extends StatelessWidget {
+  const _FreeUsageNotice({
     required this.used,
-    required this.isPro,
+    required this.limit,
     required this.onUpgrade,
   });
 
   final int used;
-  final bool isPro;
+  final int limit;
   final VoidCallback onUpgrade;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final limit = AppLimits.freeMaxProjects;
-    final remaining = limit - used;
+    final atLimit = used >= limit;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppTheme.screenPadding,
-        14,
+        12,
         AppTheme.screenPadding,
         0,
       ),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 14),
+        padding: const EdgeInsets.fromLTRB(12, 8, 6, 10),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.outline),
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          color: AppColors.accentTint,
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         ),
-        child: isPro
-            ? Row(
-                children: [
-                  const _MeterIcon(
-                    icon: Icons.verified_user_outlined,
-                    color: AppColors.success,
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(
+                  atLimit ? Icons.lock_outline : Icons.bolt_outlined,
+                  size: 16,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '$used of $limit Free Jobs Used',
+                    style: theme.textTheme.titleSmall?.copyWith(fontSize: 13),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'WorkProof Pro',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Unlimited jobs · Full reports · No watermark',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
+                ),
+                TextButton(
+                  onPressed: onUpgrade,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ],
-              )
-            : Column(
-                children: [
-                  Row(
-                    children: [
-                      const _MeterIcon(
-                        icon: Icons.bolt_outlined,
-                        color: AppColors.accent,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$used of $limit Free Jobs Used',
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              remaining > 0
-                                  ? '$remaining left before the free limit'
-                                  : 'Free limit reached',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      TextButton(
-                        onPressed: onUpgrade,
-                        child: const Text('Upgrade'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: (used / limit).clamp(0.0, 1.0),
-                      minHeight: 5,
-                      backgroundColor: AppColors.surfaceRaised,
-                    ),
-                  ),
-                ],
+                  child: Text(atLimit ? 'Unlock more' : 'Upgrade'),
+                ),
+              ],
+            ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: (used / limit).clamp(0.0, 1.0),
+                minHeight: 3,
+                backgroundColor: AppColors.surface,
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
-
-class _MeterIcon extends StatelessWidget {
-  const _MeterIcon({required this.icon, required this.color});
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 34,
-    width: 34,
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.14),
-      border: Border.all(color: color.withValues(alpha: 0.35)),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Icon(icon, size: 18, color: color),
-  );
 }
 
 class _FilterTabs extends StatelessWidget {
@@ -470,11 +447,10 @@ class _FilterTabs extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
+      height: AppTheme.controlHeight,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.outline),
+        color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       ),
       child: Row(
@@ -795,7 +771,7 @@ class _RevisionTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
     decoration: BoxDecoration(
-      color: const Color(0x1AF59E0B),
+      color: AppColors.accentTint,
       borderRadius: BorderRadius.circular(5),
     ),
     child: Text(
@@ -1010,7 +986,7 @@ class _IllustrationBadge extends StatelessWidget {
       border: Border.all(color: color.withValues(alpha: 0.45)),
       borderRadius: BorderRadius.circular(9),
       boxShadow: const [
-        BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2)),
+        BoxShadow(color: AppColors.shadow, blurRadius: 6, offset: Offset(0, 1)),
       ],
     ),
     child: Icon(icon, size: small ? 13 : 16, color: color),
