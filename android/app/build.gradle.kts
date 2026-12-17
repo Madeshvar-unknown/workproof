@@ -36,6 +36,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    lint {
+        // AGP 9's lint crashes on JDK 17 while parsing plugin Java sources
+        // (CommentDetector -> List.removeLast, a Java 21 API). `flutter
+        // analyze` and `flutter test` are the release gates until the build
+        // runs on JDK 21.
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
