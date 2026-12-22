@@ -15,4 +15,13 @@ abstract final class AppLimits {
 
   /// Decimal places used when printing device-reported coordinates.
   static const int coordinateDecimals = 4;
+
+  /// Controls whether subscription gates, paywall UI, and free-tier PDF
+  /// watermarks are enforced. Defaults to `false` during testing so every
+  /// feature can be evaluated without a paid plan; pass
+  /// `--dart-define=ENABLE_PAYWALL=true` (or change the default) to re-enable.
+  static const bool paywallEnabled = bool.fromEnvironment(
+    'ENABLE_PAYWALL',
+    defaultValue: false,
+  );
 }

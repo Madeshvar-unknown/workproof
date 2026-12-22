@@ -239,10 +239,18 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
       return;
     }
 
-    final isPro = ref.read(subscriptionProvider).value?.isPro ?? false;
-    final mode = await _chooseReportMode(project, photos, isPro: isPro);
+    final subscription = ref.read(subscriptionProvider).value;
+    final paywallEnabled =
+        subscription?.paywallEnabled ?? AppLimits.paywallEnabled;
+    final isPro = subscription?.hasProAccess ?? !paywallEnabled;
+    final mode = await _chooseReportMode(
+      project,
+      photos,
+      isPro: isPro,
+      paywallEnabled: paywallEnabled,
+    );
     if (!mounted || mode == null) return;
-    if (mode == ReportMode.full && !isPro) {
+    if (paywallEnabled && mode == ReportMode.full && !isPro) {
       await PaywallSheet.show(context, reason: PaywallReason.fullReport);
       return;
     }
@@ -267,10 +275,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
       final result = await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'application/pdf')],
-          title: '${project.reportNumber} · ${project.name}',
-          subject: '${project.reportNumber} · ${project.name}',
+          title: '${project.name} · ${project.clientName} (${project.reportNumber})',
+          subject: '${project.name} · ${project.clientName} (${project.reportNumber})',
           text:
-              '${mode.label} for ${project.reportNumber} (${project.clientName}).',
+              '${mode.label} for ${project.name} — ${project.clientName} (${project.reportNumber}).',
         ),
       );
       if (!mounted) return;
@@ -290,8 +298,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
     ProjectModel project,
     List<PhotoModel> photos, {
     required bool isPro,
+    required bool paywallEnabled,
   }) {
     final starred = quickReportPhotos(photos).length;
+    final showProLock = paywallEnabled && !isPro;
     final gpsNote =
         ref.read(businessProfileProvider).value?.includeGpsOnPdf ?? true;
     return showModalBottomSheet<ReportMode>(
@@ -330,7 +340,9 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                 ),
                 ListTile(
                   leading: Icon(
-                    isPro ? Icons.collections_outlined : Icons.lock_outline,
+                    showProLock
+                        ? Icons.lock_outline
+                        : Icons.collections_outlined,
                   ),
                   title: Row(
                     children: [
@@ -340,7 +352,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (!isPro) ...[
+                      if (showProLock) ...[
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -364,10 +376,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                     ],
                   ),
                   subtitle: Text(
-                    isPro
-                        ? '${photos.length} photos · Before, During and After'
-                        : '${photos.length} photos · Upgrade to unlock full '
-                              'documentation',
+                    showProLock
+                        ? '${photos.length} photos · Upgrade to unlock full '
+                              'documentation'
+                        : '${photos.length} photos · Before, During and After',
                   ),
                   onTap: () => Navigator.of(sheetContext).pop(ReportMode.full),
                 ),
@@ -376,7 +388,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                   child: Text(
                     [
-                      if (!isPro)
+                      if (showProLock)
                         'The Quick Summary is free; Full Reports and '
                             'watermark-free PDFs need WorkProof Pro.',
                       if (!project.isSigned)

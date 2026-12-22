@@ -142,6 +142,15 @@ void main() {
     expect(find.text('Sign & Complete Job'), findsOneWidget);
   });
 
+  testWidgets('gives a spacious signature pad on a standard portrait phone', (
+    tester,
+  ) async {
+    await pumpDialog(tester, size: const Size(390, 844));
+    expect(tester.takeException(), isNull);
+    final padSize = tester.getSize(find.byType(Signature));
+    expect(padSize.height, greaterThanOrEqualTo(300));
+  });
+
   testWidgets('selected signer role chip uses white checkmark on accent fill', (
     tester,
   ) async {

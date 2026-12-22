@@ -159,7 +159,7 @@ void main() {
     expect(photoMapUrl(photo, showExactGps: true), isNull);
   });
 
-  test('report file names are stable per report number and mode', () {
+  test('report file names are stable and meaningful per job', () {
     expect(
       PdfReportService.fileName('WP-0001', ReportMode.quick),
       'WP-0001_quick.pdf',
@@ -168,7 +168,104 @@ void main() {
       PdfReportService.fileName('WP-0001', ReportMode.full),
       'WP-0001_full.pdf',
     );
+    expect(
+      PdfReportService.fileName(
+        'WP-0001',
+        ReportMode.quick,
+        projectName: 'Unit 4B Leak Repair',
+        clientName: 'Dana Whitfield',
+      ),
+      'Unit-4B-Leak-Repair_Dana-Whitfield_Quick_WP-0001.pdf',
+    );
+    expect(
+      PdfReportService.fileName(
+        'WP-0002',
+        ReportMode.full,
+        projectName: 'Kitchen / Sink: #4',
+        clientName: 'Madd',
+      ),
+      'Kitchen-Sink-4_Madd_Full_WP-0002.pdf',
+    );
   });
+
+  test(
+    'quick summary fits 4 detailed photos on one page and handles 3-of-5 grid',
+    () async {
+      final signature = await _writeSignature(p.join(temp.path, 'sig.png'));
+      final photoPath = await _writePhoto(p.join(temp.path, 'photo.jpg'));
+      final photos4 = [
+        for (var i = 0; i < 4; i++)
+          _photo(
+            id: 'p-$i',
+            stage: i < 2 ? PhotoStage.before : PhotoStage.after,
+            path: photoPath,
+            minutes: i,
+            starred: true,
+          ),
+      ];
+      final photos5 = [
+        ...photos4.take(3),
+        _photo(
+          id: 'p-4',
+          stage: PhotoStage.during,
+          path: photoPath,
+          minutes: 4,
+          starred: false,
+        ),
+        _photo(
+          id: 'p-5',
+          stage: PhotoStage.after,
+          path: photoPath,
+          minutes: 5,
+          starred: false,
+        ),
+      ];
+      final longProject = ProjectModel(
+        id: 'job-long',
+        reportNumber: 'WP-0009',
+        name: 'Unit 4B Bathroom Leak Repair and Subfloor Moisture Inspection',
+        clientName: 'Dana Whitfield',
+        clientPhone: '(555) 014-2210',
+        workOrder: 'WO-88213',
+        address: '142 Elm St, Unit 4B, Springfield',
+        notes:
+            'Shut off main water supply, removed failed brass valve, replaced '
+            'braided stainless supply line, tested joint under full line '
+            'pressure for thirty minutes, dried subfloor, and confirmed no '
+            'residual moisture around the vanity base.',
+        status: ProjectStatus.completed,
+        revisionNumber: 2,
+        signerName: 'Dana Whitfield',
+        signerRole: 'Homeowner',
+        signaturePath: signature,
+        signedAtUtc: DateTime.utc(2026, 10, 24, 18, 45).millisecondsSinceEpoch,
+        createdAtUtc: DateTime.utc(2026, 10, 20, 15).millisecondsSinceEpoch,
+        updatedAtUtc: DateTime.utc(2026, 10, 24, 18, 45).millisecondsSinceEpoch,
+      );
+
+      final fourBytes = await const PdfReportService().build(
+        PdfReportData(
+          project: longProject,
+          photos: photos4,
+          business: _business(),
+          mode: ReportMode.quick,
+          generatedAt: DateTime.utc(2026, 10, 24, 19, 32),
+        ),
+      );
+      _expectPdf(fourBytes);
+
+      final threeOfFiveBytes = await const PdfReportService().build(
+        PdfReportData(
+          project: longProject,
+          photos: photos5,
+          business: _business(),
+          mode: ReportMode.quick,
+          generatedAt: DateTime.utc(2026, 10, 24, 19, 32),
+        ),
+      );
+      _expectPdf(threeOfFiveBytes);
+    },
+  );
 
   test('free exports print the watermark and Pro exports drop it', () {
     final free = PdfReportData(

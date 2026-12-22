@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_limits.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/business_profile_model.dart';
 import '../../providers/settings_providers.dart';
@@ -323,7 +324,7 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
                     ),
                   ),
                 ),
-                if (kDebugMode) ...[
+                if (kDebugMode && AppLimits.paywallEnabled) ...[
                   const SizedBox(height: 22),
                   const _SectionHeader(
                     icon: Icons.science_outlined,

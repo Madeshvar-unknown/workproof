@@ -130,10 +130,10 @@ class _SignatureDialogState extends ConsumerState<SignatureDialog> {
             final maxHeight = constraints.maxHeight;
             // Reserve room for the pinned signing header, error line (when
             // visible), and action bar so compact/keyboard viewports never
-            // overflow while portrait screens stay generous.
+            // overflow while portrait screens get a spacious signing pad.
             final reservedChrome = _error != null ? 172.0 : 128.0;
-            final maxPad = (maxHeight - reservedChrome).clamp(0.0, 220.0);
-            final desiredPad = (maxHeight * 0.30).clamp(96.0, 220.0);
+            final maxPad = (maxHeight - reservedChrome).clamp(0.0, 360.0);
+            final desiredPad = (maxHeight * 0.42).clamp(112.0, 340.0);
             final padHeight = desiredPad > maxPad ? maxPad : desiredPad;
 
             return Form(

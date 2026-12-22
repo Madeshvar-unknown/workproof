@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../core/constants/app_limits.dart';
 import '../data/repositories/settings_repository.dart';
 import '../services/subscription_service.dart';
 import 'settings_providers.dart';
@@ -24,6 +25,7 @@ class SubscriptionState {
     this.purchasedPro = false,
     this.debugOverride = false,
     this.purchasesConfigured = false,
+    this.paywallEnabled = true,
   });
 
   /// The `pro` entitlement reported by RevenueCat.
@@ -35,16 +37,25 @@ class SubscriptionState {
   /// Whether a real RevenueCat key is baked into this build.
   final bool purchasesConfigured;
 
+  /// Whether subscription gates and paywall UI are active in this build.
+  /// Defaults to `true` so tests and future launch builds exercise gating.
+  final bool paywallEnabled;
+
   bool get isPro => purchasedPro || debugOverride;
+
+  /// Effective feature access: unlocked while [paywallEnabled] is `false`.
+  bool get hasProAccess => !paywallEnabled || isPro;
 
   SubscriptionState copyWith({
     bool? purchasedPro,
     bool? debugOverride,
     bool? purchasesConfigured,
+    bool? paywallEnabled,
   }) => SubscriptionState(
     purchasedPro: purchasedPro ?? this.purchasedPro,
     debugOverride: debugOverride ?? this.debugOverride,
     purchasesConfigured: purchasesConfigured ?? this.purchasesConfigured,
+    paywallEnabled: paywallEnabled ?? this.paywallEnabled,
   );
 }
 
@@ -58,6 +69,10 @@ class SubscriptionNotifier extends AsyncNotifier<SubscriptionState> {
 
   @override
   Future<SubscriptionState> build() async {
+    if (!AppLimits.paywallEnabled) {
+      return const SubscriptionState(paywallEnabled: false);
+    }
+
     final debugOverride = await _readDebugOverride();
     final configured = await _service.ensureConfigured();
     final purchasedPro = configured && await _service.isPro();
@@ -66,6 +81,7 @@ class SubscriptionNotifier extends AsyncNotifier<SubscriptionState> {
       purchasedPro: purchasedPro,
       debugOverride: debugOverride,
       purchasesConfigured: configured,
+      paywallEnabled: true,
     );
   }
 

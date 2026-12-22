@@ -55,7 +55,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final projectsAsync = ref.watch(projectListProvider);
     final projects = projectsAsync.value ?? const <ProjectModel>[];
-    final isPro = ref.watch(subscriptionProvider).value?.isPro ?? false;
+    final subscription = ref.watch(subscriptionProvider).value;
+    final paywallEnabled =
+        subscription?.paywallEnabled ?? AppLimits.paywallEnabled;
+    final isPro = subscription?.hasProAccess ?? !paywallEnabled;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -77,12 +80,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ],
         ),
         actions: [
-          _PlanChip(
-            used: projects.length,
-            limit: AppLimits.freeMaxProjects,
-            isPro: isPro,
-            onTap: _openPaywall,
-          ),
+          if (paywallEnabled)
+            _PlanChip(
+              used: projects.length,
+              limit: AppLimits.freeMaxProjects,
+              isPro: isPro,
+              onTap: _openPaywall,
+            ),
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
@@ -171,7 +175,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
             // Pro users see their plan in the header chip; free users only get a
             // banner once they are one job away from the limit.
-            if (projectsAsync.hasValue &&
+            if (paywallEnabled &&
+                projectsAsync.hasValue &&
                 !isPro &&
                 projects.length >= AppLimits.freeMaxProjects - 1)
               _FreeUsageNotice(
@@ -187,8 +192,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Future<void> _openPaywall() async {
-    final isPro = ref.read(subscriptionProvider).value?.isPro ?? false;
-    if (isPro) return;
+    final subscription = ref.read(subscriptionProvider).value;
+    final paywallEnabled =
+        subscription?.paywallEnabled ?? AppLimits.paywallEnabled;
+    if (!paywallEnabled) return;
+    if (subscription?.hasProAccess ?? false) return;
     final used = ref.read(projectListProvider).value?.length ?? 0;
     await PaywallSheet.show(
       context,
@@ -292,9 +300,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Future<void> _openEditor({ProjectModel? project}) async {
     if (project == null) {
-      final isPro = ref.read(subscriptionProvider).value?.isPro ?? false;
+      final subscription = ref.read(subscriptionProvider).value;
+      final paywallEnabled =
+          subscription?.paywallEnabled ?? AppLimits.paywallEnabled;
+      final isPro = subscription?.hasProAccess ?? !paywallEnabled;
       final used = ref.read(projectListProvider).value?.length ?? 0;
-      if (!isPro && used >= AppLimits.freeMaxProjects) {
+      if (paywallEnabled && !isPro && used >= AppLimits.freeMaxProjects) {
         await PaywallSheet.show(context, reason: PaywallReason.jobLimit);
         return;
       }

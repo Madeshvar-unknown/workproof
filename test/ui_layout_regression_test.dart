@@ -233,4 +233,51 @@ void main() {
     expect(find.text('Unlock WorkProof Pro'), findsOneWidget);
     expect(find.byTooltip('Close'), findsOneWidget);
   });
+
+  testWidgets('hides paywall UI and unlocks jobs when paywallEnabled is false', (
+    tester,
+  ) async {
+    final projects = [
+      for (var i = 1; i <= 3; i++)
+        ProjectModel(
+          id: 'job-$i',
+          reportNumber: 'WP-000$i',
+          name: 'Job $i',
+          clientName: 'Client $i',
+          address: '$i Elm St',
+          status: ProjectStatus.active,
+          revisionNumber: 1,
+          createdAtUtc: 0,
+          updatedAtUtc: DateTime.now().toUtc().millisecondsSinceEpoch,
+        ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          projectListProvider.overrideWith(() => _FakeProjects(projects)),
+          subscriptionProvider.overrideWith(
+            () => _FakeSubscription(
+              const SubscriptionState(paywallEnabled: false),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const DashboardScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Free Jobs Used'), findsNothing);
+    expect(find.textContaining('FREE'), findsNothing);
+    expect(find.text('PRO'), findsNothing);
+
+    await tester.tap(find.text('New Job'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New job'), findsOneWidget);
+    expect(find.text('Unlock WorkProof Pro'), findsNothing);
+  });
 }
