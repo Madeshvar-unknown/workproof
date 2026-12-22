@@ -24,6 +24,10 @@ abstract final class AppColors {
   /// indicators and the report number only.
   static const Color accent = Color(0xFFEA580C);
 
+  /// Darker safety orange for small text and icons sitting on light or tinted
+  /// surfaces (WCAG AA contrast >= 4.5:1 on [surface] and [accentTint]).
+  static const Color accentText = Color(0xFFC2410C);
+
   /// Text/icon color that sits on top of [accent].
   static const Color onAccent = Color(0xFFFFFFFF);
 

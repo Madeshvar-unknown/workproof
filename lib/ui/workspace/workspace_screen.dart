@@ -83,7 +83,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
             fontSize: 15,
             fontWeight: FontWeight.w700,
             letterSpacing: 1,
-            color: AppColors.accent,
+            color: AppColors.accentText,
           ),
         ),
         actions: [
@@ -298,94 +298,103 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen>
       context: context,
       backgroundColor: AppColors.surface,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Export report', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(project.reportLabel, style: theme.textTheme.bodySmall),
-                  ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Export report', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(project.reportLabel, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: Text(ReportMode.quick.label),
-                subtitle: Text(
-                  '1 page · $starred of ${AppLimits.quickReportMaxPhotos} '
-                  'highlight photos',
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(ReportMode.quick.label),
+                  subtitle: Text(
+                    '1 page · $starred of ${AppLimits.quickReportMaxPhotos} '
+                    'highlight photos',
+                  ),
+                  onTap: () => Navigator.of(sheetContext).pop(ReportMode.quick),
                 ),
-                onTap: () => Navigator.of(sheetContext).pop(ReportMode.quick),
-              ),
-              ListTile(
-                leading: Icon(
-                  isPro ? Icons.collections_outlined : Icons.lock_outline,
-                ),
-                title: Row(
-                  children: [
-                    Text(ReportMode.full.label),
-                    if (!isPro) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                ListTile(
+                  leading: Icon(
+                    isPro ? Icons.collections_outlined : Icons.lock_outline,
+                  ),
+                  title: Row(
+                    children: [
+                      Flexible(
                         child: Text(
-                          'PRO',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppColors.onAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 9,
-                          ),
+                          ReportMode.full.label,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (!isPro) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accent,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'PRO',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.onAccent,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 9,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
+                  subtitle: Text(
+                    isPro
+                        ? '${photos.length} photos · Before, During and After'
+                        : '${photos.length} photos · Upgrade to unlock full '
+                              'documentation',
+                  ),
+                  onTap: () => Navigator.of(sheetContext).pop(ReportMode.full),
                 ),
-                subtitle: Text(
-                  isPro
-                      ? '${photos.length} photos · Before, During and After'
-                      : '${photos.length} photos · Upgrade to unlock full '
-                            'documentation',
+                const Divider(height: 24),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: Text(
+                    [
+                      if (!isPro)
+                        'The Quick Summary is free; Full Reports and '
+                            'watermark-free PDFs need WorkProof Pro.',
+                      if (!project.isSigned)
+                        'This job is not signed yet: the report prints blank '
+                            'signature lines.',
+                      if (starred == 0)
+                        'No photos are starred, so the Quick Summary will have '
+                            'no highlight photos.',
+                      gpsNote
+                          ? 'Exact GPS coordinates are included.'
+                          : 'Exact coordinates are hidden per your Business '
+                                'Profile.',
+                    ].join(' '),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
-                onTap: () => Navigator.of(sheetContext).pop(ReportMode.full),
-              ),
-              const Divider(height: 24),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: Text(
-                  [
-                    if (!isPro)
-                      'The Quick Summary is free; Full Reports and '
-                          'watermark-free PDFs need WorkProof Pro.',
-                    if (!project.isSigned)
-                      'This job is not signed yet: the report prints blank '
-                          'signature lines.',
-                    if (starred == 0)
-                      'No photos are starred, so the Quick Summary will have '
-                          'no highlight photos.',
-                    gpsNote
-                        ? 'Exact GPS coordinates are included.'
-                        : 'Exact coordinates are hidden per your Business '
-                              'Profile.',
-                  ].join(' '),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -584,19 +593,19 @@ class _RevisionNotice extends StatelessWidget {
     margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
     decoration: BoxDecoration(
-      color: AppColors.accent.withValues(alpha: 0.12),
-      border: Border.all(color: AppColors.accent.withValues(alpha: 0.45)),
+      color: AppColors.accentTint,
+      border: Border.all(color: AppColors.accent.withValues(alpha: 0.35)),
       borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
       children: [
-        const Icon(Icons.history, size: 16, color: AppColors.accent),
+        const Icon(Icons.history, size: 16, color: AppColors.accentText),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             'Revision $revision · the client acknowledgment must be re-signed '
             'after these edits.',
-            style: const TextStyle(fontSize: 11.5, color: AppColors.accent),
+            style: const TextStyle(fontSize: 11.5, color: AppColors.textPrimary),
           ),
         ),
       ],
@@ -720,7 +729,7 @@ class _ProjectHeader extends StatelessWidget {
                         'REV ${project.revisionNumber}',
                         style: theme.textTheme.labelSmall?.copyWith(
                           fontSize: 9.5,
-                          color: AppColors.accent,
+                          color: AppColors.accentText,
                         ),
                       ),
                     ],
@@ -744,12 +753,14 @@ class _JobStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = signed ? AppColors.success : AppColors.accent;
+    final tint = signed ? AppColors.successTint : AppColors.accentTint;
+    final color = signed ? AppColors.success : AppColors.accentText;
+    final border = signed ? AppColors.success : AppColors.accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
+        color: tint,
+        border: Border.all(color: border.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -788,7 +799,7 @@ class _StageTabs extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      height: AppTheme.controlHeight,
+      constraints: const BoxConstraints(minHeight: AppTheme.controlHeight),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppColors.surfaceRaised,
@@ -798,6 +809,7 @@ class _StageTabs extends StatelessWidget {
         controller: controller,
         dividerHeight: 0,
         indicatorSize: TabBarIndicatorSize.tab,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         indicator: BoxDecoration(
           color: AppColors.accent,
           borderRadius: BorderRadius.circular(10),
@@ -845,31 +857,34 @@ class _StageTabLabel extends StatelessWidget {
     final color =
         DefaultTextStyle.of(context).style.color ?? AppColors.textMuted;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label),
-        const SizedBox(width: 6),
-        Container(
-          constraints: const BoxConstraints(minWidth: 18),
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.18),
-            borderRadius: BorderRadius.circular(7),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            '$count',
-            style: TextStyle(
-              fontFeatures: AppTheme.tabularFigures,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.2,
-              color: color,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, maxLines: 1),
+          const SizedBox(width: 5),
+          Container(
+            constraints: const BoxConstraints(minWidth: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontFeatures: AppTheme.tabularFigures,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.2,
+                color: color,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -908,13 +923,17 @@ class _ActionDock extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
+              flex: 4,
               child: OutlinedButton.icon(
                 onPressed: busy ? null : (signed ? onExport : onSignOff),
                 icon: Icon(
                   signed ? Icons.picture_as_pdf_outlined : Icons.draw_outlined,
                   size: 18,
                 ),
-                label: Text(signed ? 'Export PDF' : 'Sign Off'),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(signed ? 'Export PDF' : 'Sign Off', maxLines: 1),
+                ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   textStyle: const TextStyle(
@@ -926,10 +945,14 @@ class _ActionDock extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
+              flex: 5,
               child: FilledButton.icon(
                 onPressed: busy ? null : onCapture,
                 icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                label: Text(busy ? 'Working…' : 'Capture Photo'),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(busy ? 'Working…' : 'Capture Photo', maxLines: 1),
+                ),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   textStyle: const TextStyle(

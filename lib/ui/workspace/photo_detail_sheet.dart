@@ -85,182 +85,239 @@ class _PhotoDetailSheetState extends ConsumerState<PhotoDetailSheet> {
     final theme = Theme.of(context);
     final photo = widget.photo;
     final stageColor = AppColors.forStage(photo.stage);
+    final stageTextColor = photo.stage == PhotoStage.before
+        ? AppColors.accentText
+        : stageColor;
+    final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final keyboardOpen = viewInsetsBottom > 0;
 
     return AnimatedPadding(
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: stageColor.withValues(alpha: 0.16),
-                    border: Border.all(
-                      color: stageColor.withValues(alpha: 0.5),
-                    ),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    photo.stage.label.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: stageColor,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    DateFormatter.friendlyDateTime(
-                      photo.capturedAt,
-                      photo.timezoneOffsetMinutes,
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceRaised,
-                border: Border.all(color: AppColors.outline),
-                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-              ),
-              child: InteractiveViewer(
-                maxScale: 4,
-                child: Image.file(
-                  File(_showOriginal ? photo.originalPath : photo.stampedPath),
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                  errorBuilder: (context, _, _) => const Center(
-                    child: Text(
-                      'Photo file is missing on this device.',
-                      style: TextStyle(color: AppColors.textMuted),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: SegmentedButton<bool>(
-              expandedInsets: EdgeInsets.zero,
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: false,
-                  label: Text('Stamped'),
-                  icon: Icon(Icons.verified_outlined, size: 16),
-                ),
-                ButtonSegment(
-                  value: true,
-                  label: Text('Original'),
-                  icon: Icon(Icons.image_outlined, size: 16),
-                ),
-              ],
-              selected: {_showOriginal},
-              onSelectionChanged: (selection) =>
-                  setState(() => _showOriginal = selection.first),
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.screenPadding,
-                12,
-                AppTheme.screenPadding,
-                16,
-              ),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceRaised,
-                    border: Border.all(color: AppColors.outline),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _MetaLine(
-                        icon: Icons.place_outlined,
-                        text: photo.address ?? 'Address not recorded',
-                      ),
-                      const SizedBox(height: 7),
-                      _MetaLine(
-                        icon: Icons.my_location,
-                        text: _locationText(photo),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _note,
-                  minLines: 2,
-                  maxLines: 4,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Photo note',
-                    hintText: 'What does this photo show?',
-                    helperText: 'Printed under the photo in the report.',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (_error != null) ...[
-                  Text(
-                    _error!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.danger,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                Row(
+      padding: EdgeInsets.only(bottom: viewInsetsBottom),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showFullPreview = !keyboardOpen;
+          final showCompactPreview =
+              keyboardOpen && constraints.maxHeight >= 360;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                child: Row(
                   children: [
-                    TextButton.icon(
-                      onPressed: _busy ? null : _delete,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.danger,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      icon: const Icon(Icons.delete_outline, size: 18),
-                      label: const Text('Delete photo'),
+                      decoration: BoxDecoration(
+                        color: photo.stage == PhotoStage.before
+                            ? AppColors.accentTint
+                            : stageColor.withValues(alpha: 0.14),
+                        border: Border.all(
+                          color: stageColor.withValues(alpha: 0.45),
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        photo.stage.label.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: stageTextColor,
+                        ),
+                      ),
                     ),
-                    const Spacer(),
-                    FilledButton(
-                      onPressed: _busy || !_noteDirty ? null : _saveNote,
-                      child: Text(_busy ? 'Saving…' : 'Save note'),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        DateFormatter.friendlyDateTime(
+                          photo.capturedAt,
+                          photo.timezoneOffsetMinutes,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close),
                     ),
                   ],
                 ),
+              ),
+              if (showFullPreview || showCompactPreview) ...[
+                if (showFullPreview)
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceRaised,
+                        border: Border.all(color: AppColors.outline),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusCard,
+                        ),
+                      ),
+                      child: InteractiveViewer(
+                        maxScale: 4,
+                        child: Image.file(
+                          File(
+                            _showOriginal
+                                ? photo.originalPath
+                                : photo.stampedPath,
+                          ),
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                          errorBuilder: (context, _, _) => const Center(
+                            child: Text(
+                              'Photo file is missing on this device.',
+                              style: TextStyle(color: AppColors.textMuted),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    height: 92,
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceRaised,
+                      border: Border.all(color: AppColors.outline),
+                      borderRadius: BorderRadius.circular(
+                        AppTheme.radiusControl,
+                      ),
+                    ),
+                    child: Image.file(
+                      File(
+                        _showOriginal ? photo.originalPath : photo.stampedPath,
+                      ),
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                      errorBuilder: (context, _, _) => const Center(
+                        child: Text(
+                          'Photo file is missing on this device.',
+                          style: TextStyle(color: AppColors.textMuted),
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: SegmentedButton<bool>(
+                    expandedInsets: EdgeInsets.zero,
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        label: Text('Stamped'),
+                        icon: Icon(Icons.verified_outlined, size: 16),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text('Original'),
+                        icon: Icon(Icons.image_outlined, size: 16),
+                      ),
+                    ],
+                    selected: {_showOriginal},
+                    onSelectionChanged: (selection) =>
+                        setState(() => _showOriginal = selection.first),
+                  ),
+                ),
               ],
-            ),
-          ),
-        ],
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTheme.screenPadding,
+                    12,
+                    AppTheme.screenPadding,
+                    16,
+                  ),
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceRaised,
+                        border: Border.all(color: AppColors.outline),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusControl,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _MetaLine(
+                            icon: Icons.place_outlined,
+                            text: photo.address ?? 'Address not recorded',
+                          ),
+                          const SizedBox(height: 7),
+                          _MetaLine(
+                            icon: Icons.my_location,
+                            text: _locationText(photo),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _note,
+                      minLines: 2,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Photo note',
+                        hintText: 'What does this photo show?',
+                        helperText: 'Printed under the photo in the report.',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (_error != null) ...[
+                      Text(
+                        _error!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _busy ? null : _delete,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.danger,
+                          ),
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text('Delete photo'),
+                        ),
+                        FilledButton(
+                          onPressed: _busy || !_noteDirty ? null : _saveNote,
+                          child: Text(_busy ? 'Saving…' : 'Save note'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -35,9 +35,11 @@ abstract final class AppTheme {
       primary: AppColors.accent,
       onPrimary: AppColors.onAccent,
       primaryContainer: AppColors.accentTint,
-      onPrimaryContainer: AppColors.accent,
+      onPrimaryContainer: AppColors.accentText,
       secondary: AppColors.success,
       onSecondary: Colors.white,
+      secondaryContainer: AppColors.successTint,
+      onSecondaryContainer: AppColors.success,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       onSurfaceVariant: AppColors.textSecondary,
@@ -167,7 +169,7 @@ abstract final class AppTheme {
         ),
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
-        floatingLabelStyle: const TextStyle(color: AppColors.accent),
+        floatingLabelStyle: const TextStyle(color: AppColors.accentText),
         helperStyle: const TextStyle(
           color: AppColors.textMuted,
           fontSize: 11.5,
@@ -208,7 +210,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.accent,
+          foregroundColor: AppColors.accentText,
           minimumSize: const Size(0, 44),
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
@@ -239,6 +241,8 @@ abstract final class AppTheme {
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: AppColors.surfaceRaised,
         selectedColor: AppColors.accent,
+        secondarySelectedColor: AppColors.accent,
+        checkmarkColor: AppColors.onAccent,
         side: BorderSide.none,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusControl),
@@ -282,7 +286,7 @@ abstract final class AppTheme {
         circularTrackColor: AppColors.outline,
       ),
       tabBarTheme: const TabBarThemeData(
-        labelColor: AppColors.accent,
+        labelColor: AppColors.accentText,
         unselectedLabelColor: AppColors.textSecondary,
         indicatorColor: AppColors.accent,
         indicatorSize: TabBarIndicatorSize.tab,

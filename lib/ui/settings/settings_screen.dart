@@ -138,6 +138,7 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
 
     setState(() {
       _saving = true;
@@ -309,6 +310,7 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
                 ),
                 const SizedBox(height: 12),
                 Card(
+                  clipBehavior: Clip.antiAlias,
                   child: SwitchListTile(
                     value: widget.profile.includeGpsOnPdf,
                     onChanged: _busy ? null : _setIncludeGps,
@@ -331,6 +333,7 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
                   ),
                   const SizedBox(height: 12),
                   Card(
+                    clipBehavior: Clip.antiAlias,
                     child: SwitchListTile(
                       value:
                           ref
@@ -375,7 +378,7 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
       controller: controller,
       keyboardType: keyboardType,
       textCapitalization: capitalization,
-      textInputAction: TextInputAction.next,
+      textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,
         hintText: hint,
@@ -454,101 +457,108 @@ class _LogoUploadArea extends StatelessWidget {
     return Semantics(
       button: true,
       label: path == null ? 'Choose company logo' : 'Change company logo',
-      child: GestureDetector(
-        onTap: onPick,
-        child: CustomPaint(
-          foregroundPainter: const _DashedBorderPainter(
-            color: AppColors.outline,
-            radius: AppTheme.radiusControl,
-          ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-            ),
-            child: Row(
-              children: [
-                if (path == null)
-                  Container(
-                    height: 96,
-                    width: 108,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceRaised,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.add_a_photo_outlined,
-                          size: 24,
-                          color: AppColors.textMuted,
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'NO LOGO',
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
+      child: CustomPaint(
+        foregroundPainter: const _DashedBorderPainter(
+          color: AppColors.outline,
+          radius: AppTheme.radiusControl,
+        ),
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPick,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+              child: Row(
+                children: [
+                  if (path == null)
+                    Container(
+                      height: 96,
+                      width: 108,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceRaised,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.add_a_photo_outlined,
+                            size: 24,
                             color: AppColors.textMuted,
                           ),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  CompanyLogoPreview(path: path),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Company logo', style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 3),
-                      Text(
-                        'PNG or JPEG · printed on every report.',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          if (busy)
-                            const SizedBox(
-                              height: 14,
-                              width: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          else
-                            const Icon(
-                              Icons.image_outlined,
-                              size: 16,
-                              color: AppColors.accent,
-                            ),
-                          const SizedBox(width: 6),
+                          SizedBox(height: 6),
                           Text(
-                            path == null ? 'Choose logo' : 'Change logo',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontSize: 12.5,
-                              color: AppColors.accent,
+                            'NO LOGO',
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ],
                       ),
-                    ],
+                    )
+                  else
+                    CompanyLogoPreview(path: path),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Company logo', style: theme.textTheme.titleSmall),
+                        const SizedBox(height: 3),
+                        Text(
+                          'PNG or JPEG · printed on every report.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            if (busy)
+                              const SizedBox(
+                                height: 14,
+                                width: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            else
+                              const Icon(
+                                Icons.image_outlined,
+                                size: 16,
+                                color: AppColors.accentText,
+                              ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                path == null ? 'Choose logo' : 'Change logo',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontSize: 12.5,
+                                  color: AppColors.accentText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (path != null)
-                  IconButton(
-                    tooltip: 'Remove logo',
-                    onPressed: onClear,
-                    iconSize: 18,
-                    color: AppColors.textMuted,
-                    icon: const Icon(Icons.close),
-                  ),
-              ],
+                  if (path != null)
+                    IconButton(
+                      tooltip: 'Remove logo',
+                      onPressed: onClear,
+                      iconSize: 18,
+                      color: AppColors.textMuted,
+                      icon: const Icon(Icons.close),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

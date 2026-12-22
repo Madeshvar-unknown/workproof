@@ -208,7 +208,7 @@ class _NewProjectScreenState extends ConsumerState<NewProjectScreen> {
                         required: true,
                         capitalization: TextCapitalization.words,
                         helper: 'Printed on photos when GPS is unavailable.',
-                        isLast: true,
+                        isLast: !_showOptional,
                       ),
                       const SizedBox(height: 20),
                       _OptionalDetailsToggle(
@@ -295,7 +295,7 @@ class _NewProjectScreenState extends ConsumerState<NewProjectScreen> {
       textCapitalization: capitalization,
       textInputAction: maxLines > 1
           ? TextInputAction.newline
-          : TextInputAction.next,
+          : (isLast ? TextInputAction.done : TextInputAction.next),
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,
         hintText: hint,
@@ -331,7 +331,7 @@ class _OptionalDetailsToggle extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
         child: Row(
           children: [
             Icon(
@@ -441,7 +441,7 @@ class _ReportBadge extends StatelessWidget {
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.4,
-        color: AppColors.accent,
+        color: AppColors.accentText,
       ),
     ),
   );

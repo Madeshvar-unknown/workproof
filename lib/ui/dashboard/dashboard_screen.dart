@@ -112,15 +112,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 AppTheme.screenPadding,
                 0,
               ),
-              child: SizedBox(
-                height: AppTheme.controlHeight,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTheme.controlHeight,
+                ),
                 child: TextField(
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.search,
+                  textAlignVertical: TextAlignVertical.center,
                   decoration: InputDecoration(
                     hintText: 'Search jobs, clients, WP-0001',
-                    contentPadding: EdgeInsets.zero,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     prefixIconConstraints: const BoxConstraints(
                       minWidth: 42,
@@ -212,10 +216,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         );
       }
       if (visible.isEmpty) {
-        return const _EmptyState(
+        return _EmptyState(
           icon: Icons.search_off,
           title: 'No matching jobs',
           message: 'Try a different client name, address or report number.',
+          actionLabel: 'Clear filters',
+          onAction: () => setState(() {
+            _search.clear();
+            _filter = _JobFilter.all;
+          }),
         );
       }
       return ListView.separated(
@@ -447,58 +456,69 @@ class _FilterTabs extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      height: AppTheme.controlHeight,
+      constraints: const BoxConstraints(minHeight: AppTheme.controlHeight),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       ),
-      child: Row(
-        children: [
-          for (final filter in _JobFilter.values)
-            Expanded(
-              child: InkWell(
-                onTap: () => onChanged(filter),
-                borderRadius: BorderRadius.circular(10),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
-                  curve: Curves.easeOut,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: filter == selected
-                        ? AppColors.accent
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        filter.label,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: filter == selected
-                              ? AppColors.onAccent
-                              : AppColors.textSecondary,
-                        ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Row(
+          children: [
+            for (final filter in _JobFilter.values)
+              Expanded(
+                child: InkWell(
+                  onTap: () => onChanged(filter),
+                  borderRadius: BorderRadius.circular(10),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    curve: Curves.easeOut,
+                    constraints: const BoxConstraints(
+                      minHeight: AppTheme.controlHeight - 6,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: filter == selected
+                          ? AppColors.accent
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            filter.label,
+                            maxLines: 1,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: filter == selected
+                                  ? AppColors.onAccent
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${counts[filter] ?? 0}',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontSize: 11.5,
+                              color: filter == selected
+                                  ? AppColors.onAccent.withValues(alpha: 0.8)
+                                  : AppColors.textMuted,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        '${counts[filter] ?? 0}',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontSize: 11.5,
-                          color: filter == selected
-                              ? AppColors.onAccent.withValues(alpha: 0.7)
-                              : AppColors.textMuted,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -519,7 +539,7 @@ class _PlanChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isPro ? AppColors.accent : AppColors.textSecondary;
+    final color = isPro ? AppColors.accentText : AppColors.textSecondary;
     final label = isPro ? 'PRO' : '$used/$limit FREE';
 
     return Semantics(
@@ -534,9 +554,7 @@ class _PlanChip extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: isPro
-                    ? AppColors.accent.withValues(alpha: 0.14)
-                    : Colors.transparent,
+                color: isPro ? AppColors.accentTint : Colors.transparent,
                 border: Border.all(
                   color: isPro ? AppColors.accent : AppColors.outline,
                 ),
@@ -599,17 +617,28 @@ class _ProjectCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _ReportNumber(number: project.reportNumber),
-                  if (project.revisionNumber > 1) ...[
-                    const SizedBox(width: 6),
-                    _RevisionTag(revision: project.revisionNumber),
-                  ],
-                  const Spacer(),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _ReportNumber(number: project.reportNumber),
+                        if (project.revisionNumber > 1)
+                          _RevisionTag(revision: project.revisionNumber),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   _StatusBadge(signed: project.isSigned),
                   PopupMenuButton<_CardAction>(
                     tooltip: 'Job actions',
                     iconSize: 20,
                     padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
                     splashRadius: 18,
                     icon: const Icon(Icons.more_vert),
                     onSelected: (action) => switch (action) {
@@ -674,14 +703,19 @@ class _ProjectCard extends StatelessWidget {
               Row(
                 children: [
                   _PhotoCountPill(count: project.photoCount),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Text(
-                      'Updated ${DateFormatter.relative(project.updatedAt)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 11.5,
-                        color: AppColors.textMuted,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Text(
+                        'Updated ${DateFormatter.relative(project.updatedAt)}',
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11.5,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                     ),
                   ),
@@ -756,7 +790,7 @@ class _ReportNumber extends StatelessWidget {
         fontSize: 12,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.5,
-        color: AppColors.accent,
+        color: AppColors.accentText,
       ),
     ),
   );
@@ -780,7 +814,7 @@ class _RevisionTag extends StatelessWidget {
         fontSize: 9,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.6,
-        color: AppColors.accent,
+        color: AppColors.accentText,
       ),
     ),
   );
@@ -793,12 +827,14 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = signed ? AppColors.success : AppColors.accent;
+    final tint = signed ? AppColors.successTint : AppColors.accentTint;
+    final color = signed ? AppColors.success : AppColors.accentText;
+    final border = signed ? AppColors.success : AppColors.accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
+        color: tint,
+        border: Border.all(color: border.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

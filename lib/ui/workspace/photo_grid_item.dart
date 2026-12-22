@@ -76,8 +76,15 @@ class PhotoGridItem extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        _StageChip(label: photo.stage.label, color: stageColor),
+                        Flexible(
+                          child: _StageChip(
+                            label: photo.stage.label,
+                            color: stageColor,
+                          ),
+                        ),
                         const Spacer(),
+                        // Keep the 32px badge crisp while giving the corner a
+                        // slightly larger touch area for field use.
                         _StarButton(
                           starred: photo.includeInQuickReport,
                           onPressed: () =>
@@ -176,21 +183,28 @@ class _StarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: starred ? 'Remove from Quick Report' : 'Include in Quick Report',
-    child: Material(
-      color: starred
-          ? AppColors.accent.withValues(alpha: 0.92)
-          : Colors.black.withValues(alpha: 0.42),
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: SizedBox(
-          height: 32,
-          width: 32,
-          child: Icon(
-            starred ? Icons.star_rounded : Icons.star_border_rounded,
-            size: 18,
-            color: starred ? AppColors.onAccent : Colors.white,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onPressed,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8, bottom: 8),
+        child: Material(
+          color: starred
+              ? AppColors.accent.withValues(alpha: 0.92)
+              : Colors.black.withValues(alpha: 0.45),
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              height: 32,
+              width: 32,
+              child: Icon(
+                starred ? Icons.star_rounded : Icons.star_border_rounded,
+                size: 18,
+                color: starred ? AppColors.onAccent : Colors.white,
+              ),
+            ),
           ),
         ),
       ),
