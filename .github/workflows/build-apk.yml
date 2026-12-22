@@ -15,6 +15,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Free runner disk space
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/.ghcup \
+            /opt/ghc \
+            /usr/share/swift \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL
+          df -h
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -42,23 +54,11 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
-      # Uploadable to the Play Console once a keystore signing config is added.
-      # Until then the template signs release builds with the debug key.
-      - name: Build release bundle
-        run: flutter build appbundle --release
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: workproof-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-
-      - name: Upload release AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: workproof-release-aab
-          path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
       # A workflow artifact needs a signed-in GitHub session, so it cannot be
@@ -72,3 +72,22 @@ jobs:
           prerelease: true
           files: build/app/outputs/flutter-apk/app-debug.apk
           fail_on_unmatched_files: true
+
+      # Clear debug build outputs before assembling the release bundle so both
+      # sets of intermediates do not sit on disk at once.
+      - name: Clean debug build outputs
+        run: |
+          rm -rf build
+          df -h
+
+      # Uploadable to the Play Console once a keystore signing config is added.
+      # Until then the template signs release builds with the debug key.
+      - name: Build release bundle
+        run: flutter build appbundle --release
+
+      - name: Upload release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: workproof-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
